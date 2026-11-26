@@ -11,3 +11,4 @@
 | red | staff access policy, clinical data stores and the model audit (tests first) | 173 | 133 | 40 |
 | green | staff access policy, clinical data stores and model audit implemented | 173 | 173 | 0 |
 | red | EDMS adapter, printers, history service and the Bridge report (tests first) | 191 | 173 | 18 |
+| green | EDMS adapter, printers, history service and Bridge report implemented | 191 | 191 | 0 |

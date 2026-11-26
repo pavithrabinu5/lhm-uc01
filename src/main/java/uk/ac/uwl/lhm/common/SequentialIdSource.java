@@ -1,13 +1,26 @@
 package uk.ac.uwl.lhm.common;
 
-/** Red-phase stub. */
+import java.util.HashMap;
+import java.util.Map;
+
+/** Numbers identifiers per prefix: C-0001, C-0002, E-0001 and so on. Thread-safe. */
 public final class SequentialIdSource implements IdSource {
+
+  private final Map<String, Integer> last = new HashMap<>();
+
   @Override
-  public String next(String prefix) {
-    throw new UnsupportedOperationException("not implemented");
+  public synchronized String next(String prefix) {
+    int value = last.merge(prefix, 1, Integer::sum);
+    return String.format("%s-%04d", prefix, value);
   }
 
-  public void startAfter(String prefix, int last) {
-    throw new UnsupportedOperationException("not implemented");
+  /**
+   * Continues a sequence after numbers already used by seed data.
+   *
+   * @param prefix the kind of identifier
+   * @param lastUsed the highest number already used
+   */
+  public synchronized void startAfter(String prefix, int lastUsed) {
+    last.put(prefix, lastUsed);
   }
 }

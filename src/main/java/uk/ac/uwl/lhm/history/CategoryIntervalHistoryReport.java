@@ -1,17 +1,62 @@
 package uk.ac.uwl.lhm.history;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import uk.ac.uwl.lhm.domain.HistorySnapshot;
+import uk.ac.uwl.lhm.domain.TreatmentCategory;
 import uk.ac.uwl.lhm.print.HistoryPrinter;
 import uk.ac.uwl.lhm.print.PrintableHistoryDocument;
 
-/** Red-phase stub. */
+/**
+ * The Refined Abstraction of the Bridge (A1 CategoryIntervalHistoryReport): the layout the case
+ * study asks for, "showing different categories of Treatments during different time
+ * intervals". Entries and EDMS documents are grouped by treatment category, then by calendar
+ * year, oldest first. Limitations, including an explicit absence statement, come first so they
+ * cannot be missed.
+ */
 public final class CategoryIntervalHistoryReport extends PatientHistoryReport {
+
+  /**
+   * Creates the report.
+   *
+   * @param printer the printer to delegate output to
+   */
   public CategoryIntervalHistoryReport(HistoryPrinter printer) {
     super(printer);
   }
 
+  /** One printable line with the date and category it is sorted by. */
+  private record Line(LocalDate date, TreatmentCategory category, String text) {
+  }
+
   @Override
   protected PrintableHistoryDocument buildDocument(HistorySnapshot snapshot) {
-    throw new UnsupportedOperationException("not implemented");
+    List<Line> lines = new ArrayList<>();
+    snapshot.entries().forEach(e -> lines.add(new Line(e.date(), e.category(),
+        e.date() + "  " + e.description())));
+    snapshot.documents().forEach(d -> lines.add(new Line(d.date(), d.category(),
+        d.date() + "  [EDMS " + d.documentId() + "] " + d.title())));
+    lines.sort(Comparator.comparing(Line::date));
+
+    Map<TreatmentCategory, Map<Integer, List<String>>> grouped = new TreeMap<>();
+    for (Line line : lines) {
+      grouped.computeIfAbsent(line.category(), c -> new TreeMap<>())
+          .computeIfAbsent(line.date().getYear(), y -> new ArrayList<>()).add(line.text());
+    }
+
+    List<PrintableHistoryDocument.Section> sections = new ArrayList<>();
+    if (!snapshot.limitations().isBlank()) {
+      sections.add(new PrintableHistoryDocument.Section("Limitations",
+          List.of(snapshot.limitations())));
+    }
+    grouped.forEach((category, byYear) -> byYear.forEach((year, text) -> sections.add(
+        new PrintableHistoryDocument.Section(category.label() + ": " + year, text))));
+    return new PrintableHistoryDocument("LHM patient history by treatment category and year",
+        snapshot.patientId(), snapshot.id(), sections,
+        "Printed " + snapshot.assembledAt() + ". Confirm receipt when recording the review.");
   }
 }
