@@ -24,7 +24,7 @@ class InsuranceTest {
 
   @ParameterizedTest(name = "{0} with surcharge ''{1}'' -> {2}")
   @CsvSource({"APPROVED, '', true", "APPROVED, 75.00, true", "APPROVED, 0.00, false",
-      "DENIED, '', true", "DENIED, 75.00, false"})
+      "DENIED, '', true", "DENIED, 5.00, false", "DENIED, 75.00, false"})
   @DisplayName("inv F_surchargeOnlyOnApproval (decision table)")
   void surchargeRule(DecisionStatus status, String surcharge, boolean holds) {
     Money money = surcharge.isEmpty() ? null : Money.gbp(surcharge);

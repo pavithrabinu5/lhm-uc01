@@ -20,3 +20,4 @@
 | green | console demonstration of UC01 with a smoke test | 248 | 248 | 0 |
 | refactor | remove the redundant copyReceived check from TreatmentCourse (the review invariant enforces it); add a test that every constraint name in the code exists in the OCL | 249 | 249 | 0 |
 | refactor | traceability tests now require the full constraint name in a check and a test of the same operation; the insured scenario asserts its revision | 249 | 249 | 0 |
+| green | test: surcharge decision table also covers a denial with 5.00 | 250 | 250 | 0 |
