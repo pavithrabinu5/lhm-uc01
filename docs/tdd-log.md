@@ -13,3 +13,4 @@
 | red | EDMS adapter, printers, history service and the Bridge report (tests first) | 191 | 173 | 18 |
 | green | EDMS adapter, printers, history service and Bridge report implemented | 191 | 191 | 0 |
 | red | insurance management gateway and simulated insurer (tests first) | 198 | 191 | 7 |
+| green | insurance management gateway and simulated insurer implemented | 198 | 198 | 0 |

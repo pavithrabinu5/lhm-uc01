@@ -1,7 +1,24 @@
 package uk.ac.uwl.lhm.insurance;
 
+import java.util.Objects;
 import uk.ac.uwl.lhm.domain.Money;
 
-/** Red-phase stub. @param policyNumber p @param estimateReference e @param amount a @param services s */
-public record PreApprovalRequest(String policyNumber, String estimateReference, Money amount, String services) {
+/**
+ * What LHM sends to an insurer: the policy and one exact estimate version (A1 message 24).
+ *
+ * @param policyNumber the insurer's policy number
+ * @param estimateReference the estimate version the decision will apply to
+ * @param amount the estimated cost
+ * @param services the proposed services
+ */
+public record PreApprovalRequest(String policyNumber, String estimateReference, Money amount,
+    String services) {
+
+  /** Requires every component. */
+  public PreApprovalRequest {
+    Objects.requireNonNull(policyNumber, "policyNumber");
+    Objects.requireNonNull(estimateReference, "estimateReference");
+    Objects.requireNonNull(amount, "amount");
+    Objects.requireNonNull(services, "services");
+  }
 }
