@@ -110,6 +110,8 @@ class InitiationScenarioTest {
       assertEquals(Money.gbp("75.00"), confirmation.surcharge());
       assertEquals(DecisionStatus.APPROVED, w.view(course).decisionStatus());
       assertTrue(w.view(course).initiationSatisfied());
+      // five saved changes: allocation, review, estimate, insurer decision, agreement
+      assertEquals(5, w.view(course).revision());
     }
   }
 

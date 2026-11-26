@@ -83,28 +83,72 @@ class OclTraceabilityTest {
     assertEquals(32, posts);
   }
 
+  /**
+   * Upper bounds of 1 that Java enforces by the field type itself: a single field cannot hold a
+   * second object, so there is no run-time check to write (see TreatmentCourse).
+   */
+  private static final Set<String> STRUCTURAL = Set.of("TreatmentCourse::M_course_contact",
+      "TreatmentCourse::M_course_review", "TreatmentCourse::M_course_current");
+
+  /**
+   * The full constraint names that the main code passes to a check: qualified string literals,
+   * {@code SYSTEM + "op pre|post name"}, and the names built inside
+   * {@code LHMPracticeManagementSystem.change} from the operation and failure postcondition
+   * arguments (each changing operation also checks {@code pre courseExists} there).
+   */
+  private static Set<String> checkedInCode() {
+    Set<String> found = new LinkedHashSet<>();
+    Matcher m = Pattern.compile("\"(\\w+::\\w+(?: (?:pre|post) \\w+)?)\"").matcher(mainCode);
+    while (m.find()) {
+      found.add(m.group(1));
+    }
+    m = Pattern.compile("SYSTEM \\+ \"(\\w+ (?:pre|post) \\w+)\"").matcher(mainCode);
+    while (m.find()) {
+      found.add("LHMPracticeManagementSystem::" + m.group(1));
+    }
+    m = Pattern.compile("change\\(courseId, caller,\\s+InitiationAction\\.\\w+,\\s+\"(\\w+)\","
+        + "\\s+\"(\\w+)\"").matcher(mainCode);
+    while (m.find()) {
+      found.add("LHMPracticeManagementSystem::" + m.group(1) + " post " + m.group(2));
+      found.add("LHMPracticeManagementSystem::" + m.group(1) + " pre courseExists");
+    }
+    return found;
+  }
+
   @Test
-  @DisplayName("Every OCL constraint is implemented in the code under its OCL name")
+  @DisplayName("Every OCL constraint is checked in the code under its full OCL name")
   void implemented() {
+    Set<String> checked = checkedInCode();
     List<String> missing = new ArrayList<>();
     for (String constraint : CONSTRAINTS) {
-      String name = constraint.substring(constraint.lastIndexOf(constraint.contains(" ") ? ' '
-          : ':') + 1);
-      if (!mainCode.contains(constraint) && !mainCode.contains(name)) {
+      if (!checked.contains(constraint) && !STRUCTURAL.contains(constraint)) {
         missing.add(constraint);
       }
     }
     assertEquals(List.of(), missing);
   }
 
+  /** The test methods of all test classes, each with its annotations (one string per test). */
+  private static List<String> testMethods() {
+    List<String> methods = new ArrayList<>();
+    for (String file : testCode.split("(?=\\npackage uk\\.ac\\.uwl\\.lhm)")) {
+      String[] parts = file.split("(?=\\n  +@(?:Test|ParameterizedTest)\\b)");
+      methods.addAll(List.of(parts).subList(1, parts.length));
+    }
+    return methods;
+  }
+
   @Test
-  @DisplayName("Every OCL constraint is named by at least one test")
+  @DisplayName("Every OCL constraint is named by a test of its own operation or class")
   void tested() {
+    List<String> methods = testMethods();
     List<String> untested = new ArrayList<>();
     for (String constraint : CONSTRAINTS) {
       String name = constraint.substring(constraint.lastIndexOf(constraint.contains(" ") ? ' '
           : ':') + 1);
-      if (!testCode.contains(name)) {
+      String scope = constraint.contains(" ")
+          ? constraint.substring(constraint.indexOf("::") + 2, constraint.indexOf(' ')) : "";
+      if (methods.stream().noneMatch(t -> t.contains(name) && t.contains(scope))) {
         untested.add(constraint);
       }
     }
