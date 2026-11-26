@@ -5,7 +5,9 @@ skinparam classAttributeIconSize 0
 skinparam monochrome true
 skinparam shadowing false
 skinparam defaultFontName Helvetica
-left to right direction
+skinparam defaultFontSize 13
+skinparam nodesep 18
+skinparam ranksep 40
 class AppointmentRequest {
   -id : RequestId
   -receivedAt : Instant
@@ -144,40 +146,6 @@ class TreatmentCourse {
   +withRevision()
   +checkInvariants()
 }
-interface InitiationOperations {
-  +requestInitialTreatment()
-  +listRequestsForAllocation()
-  +getInitiationDetails()
-  +listPractitioners()
-  +allocatePractitioner()
-  +printPatientHistory()
-  +recordHistoryReview()
-  +recordInitialEstimate()
-  +requestInsuranceApproval()
-  +recordEstimateAgreement()
-}
-class LHMPracticeManagementSystem {
-  -store : InitiationStore
-  -historyStore : HistoryStore
-  -history : HistoryOperations
-  -access : StaffAccessPolicy
-  -insurance : InsuranceGateway
-  -clock : Clock
-  -ids : IdSource
-  +requestInitialTreatment()
-  +listRequestsForAllocation()
-  +getInitiationDetails()
-  +listPractitioners()
-  +allocatePractitioner()
-  +printPatientHistory()
-  +recordHistoryReview()
-  +recordInitialEstimate()
-  +requestInsuranceApproval()
-  +recordEstimateAgreement()
-  ~change()
-  ~checkPermission()
-  ~reload()
-}
 AppointmentRequest --> "1" RequestChannel : channel
 AppointmentRequest --> "1" Patient : patient
 CostEstimate --> "1" Money : amount
@@ -204,5 +172,4 @@ TreatmentCourse --> "1" Practitioner : contactPractitioner
 TreatmentCourse --> "1" HistoryReview : review
 TreatmentCourse --> "0..*" CostEstimate : estimates
 TreatmentCourse --> "1" CostEstimate : currentEstimate
-InitiationOperations <|.. LHMPracticeManagementSystem
 @enduml

@@ -1,8 +1,8 @@
 """Developer tool: reverse-engineers the compiled code and checks it against the A1 design.
 
 It reads the compiled classes with the JDK's javap, then
-  1. writes a PlantUML class diagram of the domain and system classes
-     (docs/reverse/reverse-engineered.puml, rendered to PNG if PlantUML is installed), and
+  1. writes a PlantUML class diagram of the domain classes
+     (docs/reverse/reverse-engineered.puml, rendered to PNG and SVG if PlantUML is installed), and
   2. checks every class, attribute and operation of the A1 class diagram against the code
      (docs/reverse/a1-conformance.csv), printing a summary.
 Run from the project root after compiling: python3 tools/reverse_engineer.py
@@ -70,7 +70,7 @@ ID_ALIASES = {f"{c[0].lower()}{c[1:]}Id": "id" for c in
               ["patient", "request", "course", "snapshot", "review", "estimate", "agreement",
                "practitioner", "decision", "policy", "insurer"]}
 
-DIAGRAM = ["domain", "treatment.LHMPracticeManagementSystem", "treatment.InitiationOperations"]
+DIAGRAM = ["domain"]
 
 
 def javap(class_names):
@@ -123,7 +123,8 @@ def plantuml(members):
     lines = ["@startuml", "' Reverse-engineered from target/classes by tools/reverse_engineer.py",
              "hide empty members", "skinparam classAttributeIconSize 0",
              "skinparam monochrome true", "skinparam shadowing false",
-             "skinparam defaultFontName Helvetica", "left to right direction"]
+             "skinparam defaultFontName Helvetica", "skinparam defaultFontSize 13",
+             "skinparam nodesep 18", "skinparam ranksep 40"]
     shown = {n: m for n, m in members.items()
              if any(n == f"{ROOT}.{d}" or n.startswith(f"{ROOT}.{d}.") for d in DIAGRAM)
              and "$" not in n and not n.endswith("Id") and "Identifiers" not in n}
@@ -203,8 +204,9 @@ def main():
     with open(f"{OUT}/reverse-engineered.puml", "w") as f:
         f.write(plantuml(members))
     if shutil.which("plantuml"):
-        subprocess.run(["plantuml", "-tpng", f"{OUT}/reverse-engineered.puml"], check=False,
-                       capture_output=True)
+        for fmt in ("-tpng", "-tsvg"):
+            subprocess.run(["plantuml", fmt, f"{OUT}/reverse-engineered.puml"], check=False,
+                           capture_output=True)
     rows, missing = conformance(members)
     with open(f"{OUT}/a1-conformance.csv", "w", newline="") as f:
         w = csv.writer(f)
