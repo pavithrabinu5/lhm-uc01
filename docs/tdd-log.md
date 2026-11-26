@@ -14,3 +14,4 @@
 | green | EDMS adapter, printers, history service and Bridge report implemented | 191 | 191 | 0 |
 | red | insurance management gateway and simulated insurer (tests first) | 198 | 191 | 7 |
 | green | insurance management gateway and simulated insurer implemented | 198 | 198 | 0 |
+| red | system operations of UC01, tested through every A1 flow (tests first) | 227 | 198 | 29 |
