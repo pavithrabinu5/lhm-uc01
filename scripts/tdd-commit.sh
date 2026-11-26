@@ -5,7 +5,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 phase="$1"; msg="$2"
-out=$(scripts/build.sh --details=summary 2>&1)
+out=$(scripts/run-tests.sh --details=summary 2>&1)
 found=$(echo "$out" | sed -n 's/^\[ *\([0-9]*\) tests found.*/\1/p')
 passed=$(echo "$out" | sed -n 's/^\[ *\([0-9]*\) tests successful.*/\1/p')
 failed=$(echo "$out" | sed -n 's/^\[ *\([0-9]*\) tests failed.*/\1/p')

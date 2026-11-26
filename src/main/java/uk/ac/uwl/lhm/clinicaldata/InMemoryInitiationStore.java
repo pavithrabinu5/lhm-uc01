@@ -31,6 +31,11 @@ public final class InMemoryInitiationStore implements InitiationStore {
   private final Map<PractitionerId, Practitioner> practitioners = new LinkedHashMap<>();
   private final Map<PolicyId, InsurancePolicy> policies = new LinkedHashMap<>();
 
+  /** Creates an empty store. */
+  public InMemoryInitiationStore() {
+    // nothing to initialise beyond the field defaults
+  }
+
   /**
    * Registers an existing patient (seed data for duplicate detection).
    *

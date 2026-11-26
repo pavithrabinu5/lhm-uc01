@@ -17,6 +17,11 @@ public final class InMemoryHistoryStore implements HistoryStore {
   private final Map<PatientId, List<HistoryEntry>> entries = new HashMap<>();
   private final Map<SnapshotId, HistorySnapshot> snapshots = new HashMap<>();
 
+  /** Creates an empty store. */
+  public InMemoryHistoryStore() {
+    // nothing to initialise beyond the field defaults
+  }
+
   /**
    * Adds a history entry (used to load seed data).
    *

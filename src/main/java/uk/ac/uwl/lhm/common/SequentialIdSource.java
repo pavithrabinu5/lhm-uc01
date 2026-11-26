@@ -8,6 +8,11 @@ public final class SequentialIdSource implements IdSource {
 
   private final Map<String, Integer> last = new HashMap<>();
 
+  /** Creates a source whose sequences all start at 1. */
+  public SequentialIdSource() {
+    // nothing to initialise beyond the field defaults
+  }
+
   @Override
   public synchronized String next(String prefix) {
     int value = last.merge(prefix, 1, Integer::sum);

@@ -2,13 +2,13 @@
 # Compiles the application and runs every JUnit 5 test with the JUnit Platform Console Launcher.
 # Needs only a JDK (17 or newer) and the JUnit console jar.
 #   JUNIT_JAR  path to junit-platform-console-standalone-1.10.x.jar
-#              (default: lib/junit-platform-console-standalone.jar)
-# Usage: scripts/build.sh [extra JUnit console options]
+#              (default: lib/junit-platform-console-standalone-1.10.1.jar)
+# Usage: scripts/run-tests.sh [extra JUnit console options]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-JUNIT_JAR="${JUNIT_JAR:-lib/junit-platform-console-standalone.jar}"
+JUNIT_JAR="${JUNIT_JAR:-lib/junit-platform-console-standalone-1.10.1.jar}"
 if [ ! -f "$JUNIT_JAR" ]; then
-  echo "JUnit console jar not found at $JUNIT_JAR (see README: Running the tests)." >&2
+  echo "JUnit console jar not found at $JUNIT_JAR (see README.md, Option B)." >&2
   exit 2
 fi
 rm -rf target/classes target/test-classes

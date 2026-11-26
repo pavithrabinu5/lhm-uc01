@@ -23,7 +23,9 @@ public class ContractViolation extends RuntimeException {
     INVARIANT
   }
 
+  /** Whether a pre, post or invariant was broken. */
   private final Kind kind;
+  /** The constraint name from the OCL model. */
   private final String constraintId;
 
   /**

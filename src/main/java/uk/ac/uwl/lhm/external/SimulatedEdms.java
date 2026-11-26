@@ -18,6 +18,11 @@ public final class SimulatedEdms implements EdmsClient {
   private final Map<String, List<EdmsRecord>> byPatient = new HashMap<>();
   private boolean available = true;
 
+  /** Creates an available EDMS holding no records. */
+  public SimulatedEdms() {
+    // nothing to initialise beyond the field defaults
+  }
+
   /**
    * Stores a document record under its own patient reference.
    *

@@ -1,0 +1,208 @@
+@startuml
+' Reverse-engineered from target/classes by tools/reverse_engineer.py
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+left to right direction
+class AppointmentRequest {
+  -id : RequestId
+  -receivedAt : Instant
+  -channel : RequestChannel
+  -patient : Patient
+}
+class CostEstimate {
+  -id : EstimateId
+  -recordedAt : Instant
+  -proposedServices : String
+  -amount : Money
+  -preparedBy : Practitioner
+  -decision : InsuranceDecision
+  -agreement : EstimateAgreement
+  ~copy()
+  ~attachDecision()
+  ~attachAgreement()
+}
+enum DecisionStatus {
+  APPROVED
+  DENIED
+}
+class EstimateAgreement {
+  -id : AgreementId
+  -recordedAt : Instant
+  -estimateId : EstimateId
+  -agreedBy : Patient
+  -recordedBy : Practitioner
+  -funding : FundingSource
+}
+enum FundingSource {
+  SELF_PAY
+  INSURED
+}
+class HistoryEntry {
+  -date : LocalDate
+  -category : TreatmentCategory
+  -description : String
+}
+class HistoryReview {
+  -id : ReviewId
+  -recordedAt : Instant
+  -findings : String
+  -limitations : String
+  -printedCopyReceived : boolean
+  -reviewedSnapshot : HistorySnapshot
+  -reviewedBy : Practitioner
+}
+class HistorySnapshot {
+  -id : SnapshotId
+  -assembledAt : Instant
+  -patientId : PatientId
+  -limitations : String
+  -entries : List<HistoryEntry>
+  -documents : List<PatientDocument>
+  +isEmpty()
+}
+class InsuranceDecision {
+  -id : DecisionId
+  -status : DecisionStatus
+  -surcharge : Money
+  -reason : String
+  -decidedAt : Instant
+  -madeUnder : InsurancePolicy
+  +isApproved()
+}
+class InsurancePolicy {
+  -id : PolicyId
+  -policyNumber : String
+  -validUntil : LocalDate
+  -insurer : Insurer
+  -holderId : PatientId
+}
+class Insurer {
+  -id : InsurerId
+  -name : String
+}
+class Money {
+  -amount : BigDecimal
+  -currency : Currency
+  +isPositive()
+  +plus()
+}
+class Patient {
+  -id : PatientId
+  -details : PatientDetails
+}
+class PatientDetails {
+  -familyName : String
+  -givenName : String
+  -dateOfBirth : LocalDate
+  -contact : String
+  +isComplete()
+  +sameIdentityAs()
+}
+class PatientDocument {
+  -documentId : String
+  -patientId : PatientId
+  -date : LocalDate
+  -category : TreatmentCategory
+  -title : String
+}
+class Practitioner {
+  -id : PractitionerId
+  -displayName : String
+}
+enum RequestChannel {
+  ONLINE
+  WALK_IN
+}
+enum TreatmentCategory {
+  OPERATION_OR_VACCINATION
+  CONSULTATION_OR_CHECKUP
+  MEDICINE
+  CLINICAL_REPORT
+  PRESCRIPTION
+}
+class TreatmentCourse {
+  -id : CourseId
+  -begunAt : Instant
+  -revision : int
+  -patient : Patient
+  -appointmentRequest : AppointmentRequest
+  -contactPractitioner : Practitioner
+  -review : HistoryReview
+  -estimates : List<CostEstimate>
+  -currentEstimate : CostEstimate
+  +allocateContact()
+  +recordReview()
+  +isInitiationSatisfied()
+  +addEstimate()
+  +recordInsuranceDecision()
+  +recordAgreement()
+  +estimate()
+  +copy()
+  +withRevision()
+  +checkInvariants()
+}
+interface InitiationOperations {
+  +requestInitialTreatment()
+  +listRequestsForAllocation()
+  +getInitiationDetails()
+  +listPractitioners()
+  +allocatePractitioner()
+  +printPatientHistory()
+  +recordHistoryReview()
+  +recordInitialEstimate()
+  +requestInsuranceApproval()
+  +recordEstimateAgreement()
+}
+class LHMPracticeManagementSystem {
+  -store : InitiationStore
+  -historyStore : HistoryStore
+  -history : HistoryOperations
+  -access : StaffAccessPolicy
+  -insurance : InsuranceGateway
+  -clock : Clock
+  -ids : IdSource
+  +requestInitialTreatment()
+  +listRequestsForAllocation()
+  +getInitiationDetails()
+  +listPractitioners()
+  +allocatePractitioner()
+  +printPatientHistory()
+  +recordHistoryReview()
+  +recordInitialEstimate()
+  +requestInsuranceApproval()
+  +recordEstimateAgreement()
+  ~change()
+  ~checkPermission()
+  ~reload()
+}
+AppointmentRequest --> "1" RequestChannel : channel
+AppointmentRequest --> "1" Patient : patient
+CostEstimate --> "1" Money : amount
+CostEstimate --> "1" Practitioner : preparedBy
+CostEstimate --> "1" InsuranceDecision : decision
+CostEstimate --> "1" EstimateAgreement : agreement
+EstimateAgreement --> "1" Patient : agreedBy
+EstimateAgreement --> "1" Practitioner : recordedBy
+EstimateAgreement --> "1" FundingSource : funding
+HistoryEntry --> "1" TreatmentCategory : category
+HistoryReview --> "1" HistorySnapshot : reviewedSnapshot
+HistoryReview --> "1" Practitioner : reviewedBy
+HistorySnapshot --> "0..*" HistoryEntry : entries
+HistorySnapshot --> "0..*" PatientDocument : documents
+InsuranceDecision --> "1" DecisionStatus : status
+InsuranceDecision --> "1" Money : surcharge
+InsuranceDecision --> "1" InsurancePolicy : madeUnder
+InsurancePolicy --> "1" Insurer : insurer
+Patient --> "1" PatientDetails : details
+PatientDocument --> "1" TreatmentCategory : category
+TreatmentCourse --> "1" Patient : patient
+TreatmentCourse --> "1" AppointmentRequest : appointmentRequest
+TreatmentCourse --> "1" Practitioner : contactPractitioner
+TreatmentCourse --> "1" HistoryReview : review
+TreatmentCourse --> "0..*" CostEstimate : estimates
+TreatmentCourse --> "1" CostEstimate : currentEstimate
+InitiationOperations <|.. LHMPracticeManagementSystem
+@enduml
