@@ -48,8 +48,8 @@ final class Fixtures {
 
   static HistorySnapshot snapshot(Patient patient, String limitations) {
     return new HistorySnapshot(new SnapshotId("S-0001"), T1, patient.id(), limitations,
-        List.of(new HistoryEntry(LocalDate.of(2021, 3, 2), TreatmentCategory.CONSULTATION_OR_CHECKUP,
-            "Asthma review")),
+        List.of(new HistoryEntry(LocalDate.of(2021, 3, 2),
+            TreatmentCategory.CONSULTATION_OR_CHECKUP, "Asthma review")),
         List.of(new PatientDocument("DOC-77", patient.id(), LocalDate.of(2022, 6, 1),
             TreatmentCategory.CLINICAL_REPORT, "Clinic letter")));
   }

@@ -51,7 +51,8 @@ class HistoryTest {
   void reviewNeedsPrintedCopy() {
     HistorySnapshot snapshot = Fixtures.snapshot(amira(), "");
     ContractViolation v = assertThrows(ContractViolation.class,
-        () -> new HistoryReview(new ReviewId("R-9"), Fixtures.T1, "f", "", false, snapshot, sarah()));
+        () -> new HistoryReview(new ReviewId("R-9"), Fixtures.T1, "f", "", false, snapshot,
+            sarah()));
     assertEquals("HistoryReview::H_onlyAfterPrintedCopy", v.constraintId());
   }
 
