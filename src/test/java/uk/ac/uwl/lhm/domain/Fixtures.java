@@ -79,12 +79,14 @@ final class Fixtures {
   }
 
   static CostEstimate estimate(String id, Practitioner by, String amount) {
-    return new CostEstimate(new EstimateId(id), T2, "Consultation, allergy panel", Money.gbp(amount),
-        by);
+    return new CostEstimate(new EstimateId(id), T2, "Consultation, allergy panel",
+        Money.gbp(amount), by);
   }
 
-  static EstimateAgreement agreement(CostEstimate estimate, Patient patient, FundingSource funding) {
-    return new EstimateAgreement(new AgreementId("A-0001"), T2, estimate, patient, sarah(), funding);
+  static EstimateAgreement agreement(CostEstimate estimate, Patient patient,
+      FundingSource funding) {
+    return new EstimateAgreement(new AgreementId("A-0001"), T2, estimate, patient, sarah(),
+        funding);
   }
 
   /** A reviewed course with one saved estimate E-0001 of 1250.00 by Dr Patel. */

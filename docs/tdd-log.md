@@ -7,3 +7,4 @@
 | red | course creation, contact allocation, history snapshot and review rules (tests first) | 84 | 54 | 30 |
 | green | course creation, contact allocation, history snapshot and review rules implemented | 84 | 84 | 0 |
 | red | estimates, revisions, insurer decisions and the patient's agreement (tests first) | 133 | 84 | 49 |
+| green | estimates, revisions, insurer decisions and agreement implemented; course copies are deep | 133 | 133 | 0 |

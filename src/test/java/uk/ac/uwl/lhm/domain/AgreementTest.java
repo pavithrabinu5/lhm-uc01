@@ -29,11 +29,12 @@ class AgreementTest {
       "INSURED, NONE, false", "INSURED, DENIED, false", "INSURED, APPROVED, true"})
   @DisplayName("inv F_insuredNeedsApproval (decision table: funding x decision)")
   void insuredNeedsApproval(FundingSource funding, String decision, boolean holds) {
-    InsuranceDecision d = switch (decision) {
-      case "APPROVED" -> approved(policy(amira()), null);
-      case "DENIED" -> denied(policy(amira()));
-      default -> null;
-    };
+    InsuranceDecision d = null;
+    if ("APPROVED".equals(decision)) {
+      d = approved(policy(amira()), null);
+    } else if ("DENIED".equals(decision)) {
+      d = denied(policy(amira()));
+    }
     assertEquals(holds, EstimateAgreement.insuredNeedsApproval(funding, d));
   }
 

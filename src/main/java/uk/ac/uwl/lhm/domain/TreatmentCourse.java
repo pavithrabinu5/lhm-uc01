@@ -116,40 +116,119 @@ public final class TreatmentCourse {
         && currentEstimate != null && currentEstimate.agreement().isPresent();
   }
 
-  /** Red-phase stub. @param e estimate */
-  public void addEstimate(CostEstimate e) {
-    throw new UnsupportedOperationException("not implemented");
+  /**
+   * Adds a new estimate version and makes it the current one; earlier versions are kept.
+   *
+   * <pre>
+   * context TreatmentCourse::addEstimate(e : CostEstimate)
+   *   pre reviewRecorded: self.review-&gt;notEmpty()
+   *   pre preparedByContact: e.preparedBy = self.contactPractitioner
+   *   pre newEstimate: not self.estimates-&gt;includes(e)
+   *   post estimateAdded: self.estimates = self.estimates@pre-&gt;including(e)
+   *   post becomesCurrent: self.currentEstimate = e
+   *   post olderKept: self.estimates@pre-&gt;forAll(old | self.estimates-&gt;includes(old))
+   * </pre>
+   *
+   * @param estimate the new estimate version
+   */
+  public void addEstimate(CostEstimate estimate) {
+    Objects.requireNonNull(estimate, "estimate");
+    Contract.require(review != null, "TreatmentCourse::addEstimate pre reviewRecorded");
+    Contract.require(estimate.preparedBy().equals(contactPractitioner),
+        "TreatmentCourse::addEstimate pre preparedByContact");
+    Contract.require(estimate(estimate.id()).isEmpty(),
+        "TreatmentCourse::addEstimate pre newEstimate");
+    List<CostEstimate> before = List.copyOf(estimates);
+    estimates.add(estimate);
+    currentEstimate = estimate;
+    Contract.ensure(estimates.size() == before.size() + 1 && estimates.contains(estimate),
+        "TreatmentCourse::addEstimate post estimateAdded");
+    Contract.ensure(currentEstimate == estimate,
+        "TreatmentCourse::addEstimate post becomesCurrent");
+    Contract.ensure(estimates.containsAll(before), "TreatmentCourse::addEstimate post olderKept");
+    checkInvariants();
   }
 
-  /** Red-phase stub. @param d decision */
-  public void recordInsuranceDecision(InsuranceDecision d) {
-    throw new UnsupportedOperationException("not implemented");
+  /**
+   * Records the insurer's decision against the current estimate version.
+   *
+   * <pre>
+   * context TreatmentCourse::recordInsuranceDecision(d : InsuranceDecision)
+   *   pre hasCurrentEstimate: self.currentEstimate-&gt;notEmpty()
+   *   pre noDecisionYet: self.currentEstimate.decision-&gt;isEmpty()
+   *   pre policyOfCoursePatient: d.madeUnder.patient = self.patient
+   *   post decisionOnCurrent: self.currentEstimate.decision = d
+   *   post estimateUnchanged: self.currentEstimate = self.currentEstimate@pre
+   * </pre>
+   *
+   * @param decision the insurer's decision
+   */
+  public void recordInsuranceDecision(InsuranceDecision decision) {
+    Objects.requireNonNull(decision, "decision");
+    Contract.require(currentEstimate != null,
+        "TreatmentCourse::recordInsuranceDecision pre hasCurrentEstimate");
+    Contract.require(currentEstimate.decision().isEmpty(),
+        "TreatmentCourse::recordInsuranceDecision pre noDecisionYet");
+    Contract.require(decision.madeUnder().holderId().equals(patient.id()),
+        "TreatmentCourse::recordInsuranceDecision pre policyOfCoursePatient");
+    CostEstimate currentBefore = currentEstimate;
+    currentEstimate.attachDecision(decision);
+    Contract.ensure(currentEstimate.decision().orElseThrow() == decision,
+        "TreatmentCourse::recordInsuranceDecision post decisionOnCurrent");
+    Contract.ensure(currentEstimate == currentBefore,
+        "TreatmentCourse::recordInsuranceDecision post estimateUnchanged");
+    checkInvariants();
   }
 
-  /** Red-phase stub. @param a agreement */
-  public void recordAgreement(EstimateAgreement a) {
-    throw new UnsupportedOperationException("not implemented");
+  /**
+   * Records the patient's agreement to the current estimate, completing initiation.
+   *
+   * <pre>
+   * context TreatmentCourse::recordAgreement(a : EstimateAgreement)
+   *   pre readyForAgreement: self.contactPractitioner-&gt;notEmpty() and self.review-&gt;notEmpty()
+   *   pre agreesCurrentEstimate: self.currentEstimate-&gt;notEmpty()
+   *                              and self.currentEstimate.agreement-&gt;isEmpty()
+   *   pre agreedByCoursePatient: a.agreedBy = self.patient
+   *   pre insuredNeedsApproval: a.funding = FundingSource::INSURED implies
+   *       (self.currentEstimate.decision-&gt;notEmpty()
+   *        and self.currentEstimate.decision.status = DecisionStatus::APPROVED)
+   *   post agreementOnCurrent: self.currentEstimate.agreement = a
+   *   post initiationSatisfied: self.isInitiationSatisfied()
+   * </pre>
+   *
+   * <p>In Java the agreement names its estimate, so agreesCurrentEstimate also checks that the
+   * named estimate is the current one.
+   *
+   * @param agreement the patient's agreement
+   */
+  public void recordAgreement(EstimateAgreement agreement) {
+    Objects.requireNonNull(agreement, "agreement");
+    Contract.require(contactPractitioner != null && review != null,
+        "TreatmentCourse::recordAgreement pre readyForAgreement");
+    Contract.require(currentEstimate != null && currentEstimate.agreement().isEmpty()
+        && currentEstimate.id().equals(agreement.estimateId()),
+        "TreatmentCourse::recordAgreement pre agreesCurrentEstimate");
+    Contract.require(agreement.agreedBy().equals(patient),
+        "TreatmentCourse::recordAgreement pre agreedByCoursePatient");
+    Contract.require(EstimateAgreement.insuredNeedsApproval(agreement.funding(),
+        currentEstimate.decision().orElse(null)),
+        "TreatmentCourse::recordAgreement pre insuredNeedsApproval");
+    currentEstimate.attachAgreement(agreement);
+    Contract.ensure(currentEstimate.agreement().orElseThrow() == agreement,
+        "TreatmentCourse::recordAgreement post agreementOnCurrent");
+    Contract.ensure(isInitiationSatisfied(),
+        "TreatmentCourse::recordAgreement post initiationSatisfied");
+    checkInvariants();
   }
 
-  /** Red-phase stub. @param id id @return estimate */
-  public Optional<CostEstimate> estimate(EstimateId id) {
-    throw new UnsupportedOperationException("not implemented");
-  }
-
-  static boolean currentSubsetsEstimates(List<CostEstimate> all, CostEstimate current) {
-    throw new UnsupportedOperationException("not implemented");
-  }
-
-  static boolean estimatesByContact(List<CostEstimate> all, Practitioner contact) {
-    throw new UnsupportedOperationException("not implemented");
-  }
-
-  static boolean atMostOneAgreedEstimate(List<CostEstimate> all) {
-    throw new UnsupportedOperationException("not implemented");
-  }
-
-  static boolean agreementOnlyOnCurrent(List<CostEstimate> all, CostEstimate current) {
-    throw new UnsupportedOperationException("not implemented");
+  /**
+   * Finds an estimate version of this course.
+   *
+   * @param estimateId the estimate identifier
+   * @return the estimate, if it belongs to this course
+   */
+  public Optional<CostEstimate> estimate(EstimateId estimateId) {
+    return estimates.stream().filter(e -> e.id().equals(estimateId)).findFirst();
   }
 
   // ------------------------------------------------------------------ copies and revisions
@@ -175,8 +254,13 @@ public final class TreatmentCourse {
         new TreatmentCourse(id, begunAt, newRevision, patient, appointmentRequest);
     copy.contactPractitioner = contactPractitioner;
     copy.review = review;
-    copy.estimates.addAll(estimates);
-    copy.currentEstimate = currentEstimate;
+    for (CostEstimate estimate : estimates) {
+      CostEstimate estimateCopy = estimate.copy();
+      copy.estimates.add(estimateCopy);
+      if (estimate == currentEstimate) {
+        copy.currentEstimate = estimateCopy;
+      }
+    }
     copy.checkInvariants();
     return copy;
   }
@@ -196,6 +280,72 @@ public final class TreatmentCourse {
         "TreatmentCourse::N_reviewedSnapshotSamePatient");
     Contract.invariant(reviewByContact(review, contactPractitioner),
         "TreatmentCourse::H_reviewByContact");
+    Contract.invariant(currentSubsetsEstimates(estimates, currentEstimate),
+        "TreatmentCourse::E_currentSubsetsEstimates");
+    Contract.invariant(atMostOneAgreedEstimate(estimates),
+        "TreatmentCourse::E_atMostOneAgreedEstimate");
+    Contract.invariant(agreementOnlyOnCurrent(estimates, currentEstimate),
+        "TreatmentCourse::E_agreementOnlyOnCurrent");
+    Contract.invariant(estimatesByContact(estimates, contactPractitioner),
+        "TreatmentCourse::E_estimatesByContact");
+    for (CostEstimate estimate : estimates) {
+      estimate.decision().ifPresent(d -> Contract.invariant(
+          InsuranceDecision.policyHeldByCoursePatient(d, patient),
+          "InsuranceDecision::N_policyHeldByCoursePatient"));
+      estimate.agreement().ifPresent(a -> {
+        Contract.invariant(EstimateAgreement.agreedByCoursePatient(a, patient),
+            "EstimateAgreement::N_agreedByCoursePatient");
+        Contract.invariant(EstimateAgreement.insuredNeedsApproval(a.funding(),
+            estimate.decision().orElse(null)), "EstimateAgreement::F_insuredNeedsApproval");
+      });
+    }
+  }
+
+  /**
+   * OCL {@code inv E_currentSubsetsEstimates:
+   * self.currentEstimate->notEmpty() implies self.estimates->includes(self.currentEstimate)}.
+   *
+   * @param estimates the course's estimates
+   * @param current the current estimate, or null
+   * @return true when the invariant holds
+   */
+  static boolean currentSubsetsEstimates(List<CostEstimate> estimates, CostEstimate current) {
+    return current == null || estimates.contains(current);
+  }
+
+  /**
+   * OCL {@code inv E_atMostOneAgreedEstimate:
+   * self.estimates->select(e | e.agreement->notEmpty())->size() <= 1}.
+   *
+   * @param estimates the course's estimates
+   * @return true when the invariant holds
+   */
+  static boolean atMostOneAgreedEstimate(List<CostEstimate> estimates) {
+    return estimates.stream().filter(e -> e.agreement().isPresent()).count() <= 1;
+  }
+
+  /**
+   * OCL {@code inv E_agreementOnlyOnCurrent:
+   * self.estimates->forAll(e | e.agreement->notEmpty() implies e = self.currentEstimate)}.
+   *
+   * @param estimates the course's estimates
+   * @param current the current estimate, or null
+   * @return true when the invariant holds
+   */
+  static boolean agreementOnlyOnCurrent(List<CostEstimate> estimates, CostEstimate current) {
+    return estimates.stream().allMatch(e -> e.agreement().isEmpty() || e == current);
+  }
+
+  /**
+   * OCL {@code inv E_estimatesByContact:
+   * self.estimates->forAll(e | e.preparedBy = self.contactPractitioner)}.
+   *
+   * @param estimates the course's estimates
+   * @param contact the contact practitioner, or null
+   * @return true when the invariant holds
+   */
+  static boolean estimatesByContact(List<CostEstimate> estimates, Practitioner contact) {
+    return estimates.stream().allMatch(e -> e.preparedBy().equals(contact));
   }
 
   /**
