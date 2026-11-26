@@ -72,7 +72,8 @@ class InMemoryInitiationStoreTest {
   }
 
   @Test
-  @DisplayName("saveCourse accepts the loaded revision and moves it on by one")
+  @DisplayName("saveCourse accepts the loaded revision and moves it on by one "
+      + "(post revisionAdvanced)")
   void saveAdvancesRevision() {
     create("P-1", "R-1", "C-1");
     TreatmentCourse loaded = store.loadCourse(new CourseId("C-1")).orElseThrow();

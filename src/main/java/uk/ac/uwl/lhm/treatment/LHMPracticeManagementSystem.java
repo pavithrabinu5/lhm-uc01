@@ -205,7 +205,7 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
     }
     Optional<TreatmentCourse> course = store.loadCourse(courseId);
     if (course.isEmpty()) {
-      return notFound("course " + courseId);
+      return Result.failure(ErrorCode.NOT_FOUND, SYSTEM + "printPatientHistory pre courseExists");
     }
     Result<HistorySnapshot> printed = history.printPatientHistory(course.get().patient().id());
     if (printed.isSuccess()) {
@@ -379,7 +379,7 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
     }
     Optional<TreatmentCourse> loaded = store.loadCourse(courseId);
     if (loaded.isEmpty()) {
-      return notFound("course " + courseId);
+      return Result.failure(ErrorCode.NOT_FOUND, SYSTEM + operation + " pre courseExists");
     }
     TreatmentCourse course = loaded.get();
     int loadedRevision = course.revision();

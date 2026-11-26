@@ -71,7 +71,7 @@ class InsuranceTest {
   }
 
   @Test
-  @DisplayName("recordInsuranceDecision attaches the decision to the current estimate")
+  @DisplayName("recordInsuranceDecision: posts decisionOnCurrent and estimateUnchanged")
   void decisionOnCurrent() {
     TreatmentCourse course = Fixtures.estimatedCourse();
     course.recordInsuranceDecision(approved(policy(amira()), "75.00"));

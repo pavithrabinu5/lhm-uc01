@@ -58,7 +58,7 @@ class TreatmentCourseAllocationTest {
   }
 
   @Test
-  @DisplayName("pre noContactYet: a contact cannot be reallocated during initiation")
+  @DisplayName("pre noContactYet: a contact cannot be reallocated (inv M_course_contact)")
   void noReallocation() {
     TreatmentCourse course = Fixtures.allocatedCourse();
     ContractViolation v =

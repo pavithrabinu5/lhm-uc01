@@ -38,6 +38,19 @@ class HistoryTest {
   }
 
   @Test
+  @DisplayName("inv M_snapshot_patient and M_request_patient: the patient is required")
+  void patientRequired() {
+    ContractViolation v = assertThrows(ContractViolation.class,
+        () -> new HistorySnapshot(new SnapshotId("S-9"), Fixtures.T1, null, "x", List.of(),
+            List.of()));
+    assertEquals("HistorySnapshot::M_snapshot_patient", v.constraintId());
+    ContractViolation w = assertThrows(ContractViolation.class,
+        () -> new AppointmentRequest(new RequestId("R-9"), Fixtures.T0, RequestChannel.ONLINE,
+            null));
+    assertEquals("AppointmentRequest::M_request_patient", w.constraintId());
+  }
+
+  @Test
   @DisplayName("A snapshot keeps its own copy of the entries and documents")
   void snapshotIsImmutable() {
     HistorySnapshot snapshot = Fixtures.snapshot(amira(), "");
@@ -99,7 +112,7 @@ class HistoryTest {
   }
 
   @Test
-  @DisplayName("pre noReviewYet: a course has at most one review")
+  @DisplayName("pre noReviewYet: a course has at most one review (inv M_course_review)")
   void onlyOneReview() {
     TreatmentCourse course = Fixtures.reviewedCourse();
     HistoryReview second = Fixtures.review(Fixtures.snapshot(amira(), ""), sarah(), "");

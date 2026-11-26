@@ -21,6 +21,8 @@ public final class TreatmentCourse {
   private final int revision;
   private final Patient patient;
   private final AppointmentRequest appointmentRequest;
+  // Multiplicities 0..1 are single fields, so the upper bounds of inv M_course_contact,
+  // M_course_review and M_course_current cannot be exceeded; 0..* is a list.
   private Practitioner contactPractitioner;
   private HistoryReview review;
   private final List<CostEstimate> estimates = new ArrayList<>();

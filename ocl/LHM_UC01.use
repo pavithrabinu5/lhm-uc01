@@ -1,0 +1,450 @@
+-- ============================================================================
+-- LHM UC01 Initiate Treatment Course for a New Patient
+-- OCL specification of the A1 class model (CP6UA19O Assignment 2, Task 2)
+-- Checked with the USE tool (UML-based Specification Environment).
+-- Dates are written as Integer yyyymmdd and money as Real (pounds), because USE
+-- has no Date or decimal type; the Java code uses LocalDate/Instant and BigDecimal.
+-- Role names: the A1 role names are used where A1 gave one (review, estimates,
+-- currentEstimate, contactPractitioner) and the A1 association labels that read
+-- as roles (preparedBy, reviewedBy, recordedBy, agreedBy, reviewedSnapshot,
+-- agreement, decision, madeUnder). Otherwise the far-end class name in lower case
+-- is used, as the OCL lecture recommends when a role name is missing.
+-- ============================================================================
+model LHM_UC01
+
+enum RequestChannel { ONLINE, WALK_IN }
+enum FundingSource { SELF_PAY, INSURED }
+enum DecisionStatus { APPROVED, DENIED }
+enum StaffRole { RECEPTIONIST, PRACTITIONER, NONE }
+
+-- ----------------------------------------------------------------- classes
+class Patient
+attributes
+  patientId : String
+  details : Tuple(familyName : String, givenName : String, dateOfBirth : Integer, contact : String)
+end
+
+class AppointmentRequest
+attributes
+  requestId : String
+  receivedAt : Integer
+  channel : RequestChannel
+end
+
+class Practitioner
+attributes
+  practitionerId : String
+  displayName : String
+end
+
+class HistorySnapshot
+attributes
+  snapshotId : String
+  assembledAt : Integer
+  limitations : String
+  entries : Sequence(String)
+  documents : Sequence(String)
+end
+
+class HistoryReview
+attributes
+  reviewId : String
+  recordedAt : Integer
+  findings : String
+  limitations : String
+  printedCopyReceived : Boolean
+end
+
+class CostEstimate
+attributes
+  estimateId : String
+  recordedAt : Integer
+  proposedServices : String
+  amount : Real
+end
+
+class EstimateAgreement
+attributes
+  agreementId : String
+  recordedAt : Integer
+  funding : FundingSource
+end
+
+class Insurer
+attributes
+  insurerId : String
+  name : String
+end
+
+class InsurancePolicy
+attributes
+  policyId : String
+  policyNumber : String
+  validUntil : Integer
+end
+
+class InsuranceDecision
+attributes
+  decisionId : String
+  status : DecisionStatus
+  surcharge : Real          -- [0..1]: undefined when there is no surcharge
+  reason : String           -- [0..1]
+  decidedAt : Integer
+end
+
+class TreatmentCourse
+attributes
+  courseId : String
+  begunAt : Integer
+  revision : Integer
+operations
+  -- Query (A1 TreatmentCourse::isInitiationSatisfied)
+  isInitiationSatisfied() : Boolean =
+    self.contactPractitioner->notEmpty()
+      and self.review->notEmpty()
+      and self.review.printedCopyReceived
+      and self.currentEstimate->notEmpty()
+      and self.currentEstimate.agreement->notEmpty()
+
+  allocateContact(p : Practitioner)
+    begin
+      insert (self, p) into ContactPractitioner
+    end
+    pre noContactYet: self.contactPractitioner->isEmpty()
+    post contactSet: self.contactPractitioner = p
+
+  recordReview(r : HistoryReview)
+    begin
+      insert (self, r) into CourseReview
+    end
+    pre contactAllocated: self.contactPractitioner->notEmpty()
+    pre noReviewYet: self.review->isEmpty()
+    pre reviewerIsContact: r.reviewedBy = self.contactPractitioner
+    pre snapshotOfCoursePatient: r.reviewedSnapshot.patient = self.patient
+    -- r.printedCopyReceived is guaranteed by inv H_onlyAfterPrintedCopy on HistoryReview
+    post reviewSet: self.review = r
+
+  addEstimate(e : CostEstimate)
+    begin
+      insert (self, e) into CourseEstimates;
+      if self.currentEstimate->notEmpty() then
+        delete (self, self.currentEstimate) from CurrentEstimate
+      end;
+      insert (self, e) into CurrentEstimate
+    end
+    pre reviewRecorded: self.review->notEmpty()
+    pre preparedByContact: e.preparedBy = self.contactPractitioner
+    pre newEstimate: not self.estimates->includes(e)
+    -- e.amount > 0 is guaranteed by inv E_positiveAmount on CostEstimate
+    post estimateAdded: self.estimates = self.estimates@pre->including(e)
+    post becomesCurrent: self.currentEstimate = e
+    post olderKept: self.estimates@pre->forAll(old | self.estimates->includes(old))
+
+  recordInsuranceDecision(d : InsuranceDecision)
+    begin
+      insert (self.currentEstimate, d) into Decision
+    end
+    pre hasCurrentEstimate: self.currentEstimate->notEmpty()
+    pre noDecisionYet: self.currentEstimate.decision->isEmpty()
+    pre policyOfCoursePatient: d.madeUnder.patient = self.patient
+    post decisionOnCurrent: self.currentEstimate.decision = d
+    post estimateUnchanged: self.currentEstimate = self.currentEstimate@pre
+
+  recordAgreement(a : EstimateAgreement)
+    begin
+      insert (self.currentEstimate, a) into Agreement
+    end
+    pre readyForAgreement: self.contactPractitioner->notEmpty() and self.review->notEmpty()
+    pre agreesCurrentEstimate: self.currentEstimate->notEmpty()
+                               and self.currentEstimate.agreement->isEmpty()
+    pre agreedByCoursePatient: a.agreedBy = self.patient
+    pre insuredNeedsApproval: a.funding = FundingSource::INSURED implies
+          (self.currentEstimate.decision->notEmpty()
+           and self.currentEstimate.decision.status = DecisionStatus::APPROVED)
+    post agreementOnCurrent: self.currentEstimate.agreement = a
+    post initiationSatisfied: self.isInitiationSatisfied()
+end
+
+-- The outcome of a system operation (A1 Result<T>): ok, or a failure with an error code.
+-- A failure with error 'SAVE_UNCONFIRMED' means the outcome is unknown (A1 "Any" row), so the
+-- "failure changes nothing" postconditions below exclude it.
+class Result
+attributes
+  ok : Boolean
+  error : String
+end
+
+class LHMPracticeManagementSystem
+operations
+  -- def: helper used by the contracts below (navigation by identifier)
+  course(id : String) : TreatmentCourse =
+    TreatmentCourse.allInstances()->any(c | c.courseId = id)
+
+  -- Contracts of the system operations that change data (A1 InitiationOperations).
+  -- pre lists what must hold for success; the post conditions say what success
+  -- guarantees and that a failure leaves the course unchanged.
+  requestInitialTreatment(details : Tuple(familyName : String, givenName : String, dateOfBirth : Integer, contact : String),
+                          channel : RequestChannel, callerId : String, callerRole : StaffRole) : Result
+    pre detailsComplete: details.familyName.size() > 0 and details.givenName.size() > 0
+                         and details.dateOfBirth > 0 and details.contact.size() > 0
+    post walkInByReceptionist: (result.ok and channel = RequestChannel::WALK_IN) implies
+          callerRole = StaffRole::RECEPTIONIST
+    post newPatientNoDuplicate: result.ok implies
+          Patient.allInstances()->select(p | p.details.familyName = details.familyName
+            and p.details.givenName = details.givenName
+            and p.details.dateOfBirth = details.dateOfBirth)->size() = 1
+    post courseCreated: result.ok implies
+          TreatmentCourse.allInstances()->size() = TreatmentCourse.allInstances@pre()->size() + 1
+    post failureCreatesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+          TreatmentCourse.allInstances()->size() = TreatmentCourse.allInstances@pre()->size()
+          and Patient.allInstances()->size() = Patient.allInstances@pre()->size()
+
+  allocatePractitioner(courseId : String, practitionerId : String,
+                       callerId : String, callerRole : StaffRole) : Result
+    pre courseExists: TreatmentCourse.allInstances()->exists(c | c.courseId = courseId)
+    pre practitionerExists: Practitioner.allInstances()->exists(p | p.practitionerId = practitionerId)
+    post allocatedOnSuccess: result.ok implies
+          self.course(courseId).contactPractitioner.practitionerId = practitionerId
+    post onlyReceptionistSucceeds: result.ok implies callerRole = StaffRole::RECEPTIONIST
+    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+          self.course(courseId).contactPractitioner = self.course(courseId).contactPractitioner@pre
+
+  printPatientHistory(courseId : String, callerId : String, callerRole : StaffRole) : Result
+    pre courseExists: TreatmentCourse.allInstances()->exists(c | c.courseId = courseId)
+    post snapshotSavedOnSuccess: result.ok implies
+          self.course(courseId).patient.historySnapshot->size()
+            = self.course(courseId).patient.historySnapshot@pre->size() + 1
+    post failureSavesNoSnapshot: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+          self.course(courseId).patient.historySnapshot = self.course(courseId).patient.historySnapshot@pre
+
+  recordHistoryReview(courseId : String, snapshotId : String, findings : String, limitations : String,
+                      printedCopyReceived : Boolean, callerId : String, callerRole : StaffRole) : Result
+    pre courseExists: TreatmentCourse.allInstances()->exists(c | c.courseId = courseId)
+    post reviewOfThatSnapshot: result.ok implies
+          (self.course(courseId).review.reviewedSnapshot.snapshotId = snapshotId
+           and self.course(courseId).review.findings = findings)
+    post receivedCopyOnly: result.ok implies printedCopyReceived
+    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+          self.course(courseId).review = self.course(courseId).review@pre
+
+  recordInitialEstimate(courseId : String, proposedServices : String, amount : Real,
+                        callerId : String, callerRole : StaffRole) : Result
+    pre courseExists: TreatmentCourse.allInstances()->exists(c | c.courseId = courseId)
+    post addedOnSuccess: result.ok implies
+          (self.course(courseId).estimates->size() = self.course(courseId).estimates@pre->size() + 1
+           and self.course(courseId).currentEstimate.amount = amount
+           and self.course(courseId).currentEstimate.proposedServices = proposedServices)
+    post contactOnly: result.ok implies
+          (callerRole = StaffRole::PRACTITIONER
+           and self.course(courseId).contactPractitioner.practitionerId = callerId)
+    post validAmount: result.ok implies amount > 0
+    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+          self.course(courseId).estimates = self.course(courseId).estimates@pre
+
+  requestInsuranceApproval(courseId : String, estimateId : String, policyId : String,
+                           callerId : String, callerRole : StaffRole) : Result
+    pre courseExists: TreatmentCourse.allInstances()->exists(c | c.courseId = courseId)
+    post decisionForThatEstimate: result.ok implies
+          (self.course(courseId).currentEstimate.estimateId = estimateId
+           and self.course(courseId).currentEstimate.decision->notEmpty()
+           and self.course(courseId).currentEstimate.decision.madeUnder.policyId = policyId)
+    post failureRecordsNoDecision: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+          self.course(courseId).estimates->forAll(e | e.decision = e.decision@pre)
+
+  recordEstimateAgreement(courseId : String, estimateId : String, funding : FundingSource,
+                          callerId : String, callerRole : StaffRole) : Result
+    pre courseExists: TreatmentCourse.allInstances()->exists(c | c.courseId = courseId)
+    post confirmedOnlyWhenSatisfied: result.ok implies self.course(courseId).isInitiationSatisfied()
+    post agreedTheCurrentEstimate: result.ok implies
+          (self.course(courseId).currentEstimate.estimateId = estimateId
+           and self.course(courseId).currentEstimate.agreement.funding = funding)
+    post insuredOnlyIfApproved: (result.ok and funding = FundingSource::INSURED) implies
+          self.course(courseId).currentEstimate.decision.status = DecisionStatus::APPROVED
+    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+          self.course(courseId).estimates->forAll(e | e.agreement = e.agreement@pre)
+end
+
+-- A1 InitiationStore: the conditional save that guards against concurrent changes (A1 2.6, risk R02)
+class InitiationStore
+operations
+  saveCourse(course : TreatmentCourse, expectedRevision : Integer)
+    begin
+      course.revision := course.revision + 1
+    end
+    pre revisionMatches: course.revision = expectedRevision
+    post revisionAdvanced: course.revision = expectedRevision + 1
+end
+
+-- ------------------------------------------------------------- associations
+association Identifies between
+  Patient [1] role patient
+  AppointmentRequest [0..*] role appointmentRequest
+end
+association Receives between
+  Patient [1] role patient
+  TreatmentCourse [0..*] role treatmentCourse
+end
+association Initiates between
+  AppointmentRequest [1] role appointmentRequest
+  TreatmentCourse [0..1] role treatmentCourse
+end
+association Concerns between
+  Patient [1] role patient
+  HistorySnapshot [0..*] role historySnapshot
+end
+association AgreedBy between
+  Patient [1] role agreedBy
+  EstimateAgreement [0..*] role estimateAgreement
+end
+association ReviewedSnapshot between
+  HistoryReview [0..*] role historyReview
+  HistorySnapshot [1] role reviewedSnapshot
+end
+association CourseReview between
+  TreatmentCourse [1] role treatmentCourse
+  HistoryReview [0..1] role review
+end
+association CourseEstimates between
+  TreatmentCourse [1] role treatmentCourse
+  CostEstimate [0..*] role estimates
+end
+association CurrentEstimate between
+  TreatmentCourse [0..1] role currentFor
+  CostEstimate [0..1] role currentEstimate
+end
+association Agreement between
+  CostEstimate [1] role costEstimate
+  EstimateAgreement [0..1] role agreement
+end
+association PreparedBy between
+  Practitioner [1] role preparedBy
+  CostEstimate [0..*] role costEstimate
+end
+association ContactPractitioner between
+  TreatmentCourse [0..*] role treatmentCourse
+  Practitioner [0..1] role contactPractitioner
+end
+association ReviewedBy between
+  HistoryReview [0..*] role historyReview
+  Practitioner [1] role reviewedBy
+end
+association RecordedBy between
+  Practitioner [1] role recordedBy
+  EstimateAgreement [0..*] role estimateAgreement
+end
+association Decision between
+  CostEstimate [1] role costEstimate
+  InsuranceDecision [0..1] role decision
+end
+association MadeUnder between
+  InsuranceDecision [0..*] role insuranceDecision
+  InsurancePolicy [1] role madeUnder
+end
+association Provides between
+  InsurancePolicy [0..*] role insurancePolicy
+  Insurer [1] role insurer
+end
+association Holds between
+  Patient [1] role patient
+  InsurancePolicy [0..*] role insurancePolicy
+end
+
+-- --------------------------------------------------------------- invariants
+constraints
+
+-- Multiplicities written as OCL. The association ends above declare the same
+-- bounds and USE also checks them structurally. Navigating to an end whose upper
+-- bound is 1 yields a single object, so "self.end->size() <= 1" would always be
+-- true; each bound is therefore counted from the opposite class, where the
+-- navigation yields a collection, using allInstances().
+-- A1/A2/A3: a course has exactly one patient and one request; a request starts at most one course
+context TreatmentCourse inv M_course_patient:
+  Patient.allInstances()->select(p | p.treatmentCourse->includes(self))->size() = 1
+context TreatmentCourse inv M_course_request:
+  AppointmentRequest.allInstances()->select(r | r.treatmentCourse = self)->size() = 1
+context AppointmentRequest inv M_request_course:
+  TreatmentCourse.allInstances()->select(c | c.appointmentRequest = self)->size() <= 1
+context AppointmentRequest inv M_request_patient:
+  Patient.allInstances()->select(p | p.appointmentRequest->includes(self))->size() = 1
+-- A12/A7/A9: at most one contact practitioner, one review and one current estimate per course
+context TreatmentCourse inv M_course_contact:
+  Practitioner.allInstances()->select(p | p.treatmentCourse->includes(self))->size() <= 1
+context TreatmentCourse inv M_course_review:
+  HistoryReview.allInstances()->select(r | r.treatmentCourse = self)->size() <= 1
+context TreatmentCourse inv M_course_current:
+  CostEstimate.allInstances()->select(e | e.currentFor = self)->size() <= 1
+-- A4: a snapshot concerns exactly one patient
+context HistorySnapshot inv M_snapshot_patient:
+  Patient.allInstances()->select(p | p.historySnapshot->includes(self))->size() = 1
+-- A6/A7/A13: a review has one snapshot, one reviewer and belongs to one course
+context HistoryReview inv M_review_parts:
+  HistorySnapshot.allInstances()->select(s | s.historyReview->includes(self))->size() = 1
+  and Practitioner.allInstances()->select(p | p.historyReview->includes(self))->size() = 1
+  and TreatmentCourse.allInstances()->select(c | c.review = self)->size() = 1
+-- A8/A11/A10/A15: an estimate belongs to one course, has one preparer, at most one agreement and one decision
+context CostEstimate inv M_estimate_parts:
+  TreatmentCourse.allInstances()->select(c | c.estimates->includes(self))->size() = 1
+  and Practitioner.allInstances()->select(p | p.costEstimate->includes(self))->size() = 1
+  and EstimateAgreement.allInstances()->select(a | a.costEstimate = self)->size() <= 1
+  and InsuranceDecision.allInstances()->select(d | d.costEstimate = self)->size() <= 1
+-- A10/A5/A14: an agreement is for one estimate, by one patient, recorded by one practitioner
+context EstimateAgreement inv M_agreement_parts:
+  CostEstimate.allInstances()->select(e | e.agreement = self)->size() = 1
+  and Patient.allInstances()->select(p | p.estimateAgreement->includes(self))->size() = 1
+  and Practitioner.allInstances()->select(p | p.estimateAgreement->includes(self))->size() = 1
+-- A15/A16: a decision is about one estimate and made under one policy
+context InsuranceDecision inv M_decision_parts:
+  CostEstimate.allInstances()->select(e | e.decision = self)->size() = 1
+  and InsurancePolicy.allInstances()->select(p | p.insuranceDecision->includes(self))->size() = 1
+-- A17/A18: a policy is provided by one insurer and held by one patient
+context InsurancePolicy inv M_policy_parts:
+  Insurer.allInstances()->select(i | i.insurancePolicy->includes(self))->size() = 1
+  and Patient.allInstances()->select(p | p.insurancePolicy->includes(self))->size() = 1
+
+-- Identity
+context Patient inv I_uniquePatientId: Patient.allInstances()->isUnique(p | p.patientId)
+context TreatmentCourse inv I_uniqueCourseId: TreatmentCourse.allInstances()->isUnique(c | c.courseId)
+context CostEstimate inv I_uniqueEstimateId: CostEstimate.allInstances()->isUnique(e | e.estimateId)
+context TreatmentCourse inv I_revisionNotNegative: self.revision >= 0
+
+-- Patient linkage (navigation)
+context TreatmentCourse inv N_requestSamePatient:
+  self.appointmentRequest.patient = self.patient
+context TreatmentCourse inv N_reviewedSnapshotSamePatient:
+  self.review->notEmpty() implies self.review.reviewedSnapshot.patient = self.patient
+context EstimateAgreement inv N_agreedByCoursePatient:
+  self.agreedBy = self.costEstimate.treatmentCourse.patient
+context InsuranceDecision inv N_policyHeldByCoursePatient:
+  self.madeUnder.patient = self.costEstimate.treatmentCourse.patient
+
+-- Estimates and agreement
+context TreatmentCourse inv E_currentSubsetsEstimates:
+  self.currentEstimate->notEmpty() implies self.estimates->includes(self.currentEstimate)
+context TreatmentCourse inv E_atMostOneAgreedEstimate:
+  self.estimates->select(e | e.agreement->notEmpty())->size() <= 1
+context TreatmentCourse inv E_agreementOnlyOnCurrent:
+  self.estimates->forAll(e | e.agreement->notEmpty() implies e = self.currentEstimate)
+context CostEstimate inv E_positiveAmount: self.amount > 0
+context CostEstimate inv E_servicesStated: self.proposedServices.size() > 0
+context TreatmentCourse inv E_estimatesByContact:
+  self.estimates->forAll(e | e.preparedBy = self.contactPractitioner)
+
+-- Insurance
+context EstimateAgreement inv F_insuredNeedsApproval:
+  self.funding = FundingSource::INSURED implies
+    (self.costEstimate.decision->notEmpty()
+     and self.costEstimate.decision.status = DecisionStatus::APPROVED)
+context InsuranceDecision inv F_surchargeOnlyOnApproval:
+  not self.surcharge.oclIsUndefined() implies
+    (self.status = DecisionStatus::APPROVED and self.surcharge > 0)
+context InsuranceDecision inv F_policyValidWhenDecided:
+  self.madeUnder.validUntil >= self.decidedAt
+
+-- History review
+context HistoryReview inv H_onlyAfterPrintedCopy: self.printedCopyReceived = true
+context HistoryReview inv H_limitationsCarriedOver:
+  self.reviewedSnapshot.limitations.size() > 0 implies self.limitations.size() > 0
+context HistorySnapshot inv H_absenceIsStated:
+  (self.entries->isEmpty() and self.documents->isEmpty()) implies self.limitations.size() > 0
+context TreatmentCourse inv H_reviewByContact:
+  self.review->notEmpty() implies self.review.reviewedBy = self.contactPractitioner

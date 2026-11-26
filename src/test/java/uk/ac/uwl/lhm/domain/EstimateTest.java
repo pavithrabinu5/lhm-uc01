@@ -50,7 +50,8 @@ class EstimateTest {
   }
 
   @Test
-  @DisplayName("addEstimate adds the estimate and makes it current")
+  @DisplayName("addEstimate adds the estimate and makes it current (posts estimateAdded, "
+      + "becomesCurrent)")
   void addEstimate() {
     TreatmentCourse course = Fixtures.estimatedCourse();
     assertEquals(1, course.estimates().size());
@@ -95,7 +96,8 @@ class EstimateTest {
   }
 
   @Test
-  @DisplayName("inv E_currentSubsetsEstimates: the current estimate is one of the estimates")
+  @DisplayName("inv E_currentSubsetsEstimates and M_course_current: one current estimate, "
+      + "taken from the course's estimates")
   void currentSubsetsEstimates() {
     CostEstimate e1 = estimate("E-1", sarah(), "10");
     CostEstimate e2 = estimate("E-2", sarah(), "10");

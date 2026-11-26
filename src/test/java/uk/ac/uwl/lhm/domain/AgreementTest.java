@@ -39,7 +39,8 @@ class AgreementTest {
   }
 
   @Test
-  @DisplayName("Self-pay agreement completes initiation (post initiationSatisfied)")
+  @DisplayName("Self-pay agreement completes initiation (posts agreementOnCurrent, "
+      + "initiationSatisfied)")
   void selfPayCompletes() {
     TreatmentCourse course = Fixtures.estimatedCourse();
     CostEstimate current = course.currentEstimate().orElseThrow();

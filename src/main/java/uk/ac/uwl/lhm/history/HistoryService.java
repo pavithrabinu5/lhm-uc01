@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import uk.ac.uwl.lhm.clinicaldata.HistoryStore;
 import uk.ac.uwl.lhm.clinicaldata.StoreUnavailableException;
+import uk.ac.uwl.lhm.common.Contract;
 import uk.ac.uwl.lhm.common.ErrorCode;
 import uk.ac.uwl.lhm.common.IdSource;
 import uk.ac.uwl.lhm.common.Result;
@@ -70,6 +71,8 @@ public final class HistoryService implements HistoryOperations {
 
     PrintSubmission submission = report.print(snapshot);
     if (!submission.isAccepted()) {
+      Contract.ensure(store.loadSnapshot(snapshot.id()).isEmpty(),
+          "LHMPracticeManagementSystem::printPatientHistory post failureSavesNoSnapshot");
       return Result.failure(ErrorCode.PRINT_FAILED,
           "print " + submission.status() + ": " + submission.message());
     }

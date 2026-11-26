@@ -1,0 +1,85 @@
+constraint,kind,start state,expected,result
+SEED,all,main scenario,all satisfied,PASS
+M_course_patient,inv,full,violation detected,PASS
+M_course_request,inv,full,violation detected,PASS
+M_course_contact,inv,full,violation detected,PASS
+M_course_review,inv,full,violation detected,PASS
+M_course_current,inv,full,violation detected,PASS
+M_request_course,inv,full,violation detected,PASS
+M_request_patient,inv,full,violation detected,PASS
+M_snapshot_patient,inv,full,violation detected,PASS
+M_review_parts,inv,full,violation detected,PASS
+M_estimate_parts,inv,full,violation detected,PASS
+M_agreement_parts,inv,full,violation detected,PASS
+M_decision_parts,inv,full,violation detected,PASS
+M_policy_parts,inv,full,violation detected,PASS
+I_uniquePatientId,inv,full,violation detected,PASS
+I_uniqueCourseId,inv,full,violation detected,PASS
+I_uniqueEstimateId,inv,full,violation detected,PASS
+I_revisionNotNegative,inv,full,violation detected,PASS
+N_requestSamePatient,inv,full,violation detected,PASS
+N_reviewedSnapshotSamePatient,inv,full,violation detected,PASS
+N_agreedByCoursePatient,inv,full,violation detected,PASS
+N_policyHeldByCoursePatient,inv,full,violation detected,PASS
+E_currentSubsetsEstimates,inv,full,violation detected,PASS
+E_atMostOneAgreedEstimate,inv,full,violation detected,PASS
+E_agreementOnlyOnCurrent,inv,full,violation detected,PASS
+E_positiveAmount,inv,full,violation detected,PASS
+E_servicesStated,inv,full,violation detected,PASS
+E_estimatesByContact,inv,full,violation detected,PASS
+F_insuredNeedsApproval,inv,full,violation detected,PASS
+F_surchargeOnlyOnApproval,inv,full,violation detected,PASS
+F_policyValidWhenDecided,inv,full,violation detected,PASS
+H_onlyAfterPrintedCopy,inv,full,violation detected,PASS
+H_limitationsCarriedOver,inv,full,violation detected,PASS
+H_absenceIsStated,inv,full,violation detected,PASS
+H_reviewByContact,inv,full,violation detected,PASS
+noContactYet,pre,full,violation detected,PASS
+contactAllocated,pre,no_contact,violation detected,PASS
+noReviewYet,pre,full,violation detected,PASS
+reviewerIsContact,pre,no_review,violation detected,PASS
+snapshotOfCoursePatient,pre,no_review,violation detected,PASS
+reviewRecorded,pre,no_review,violation detected,PASS
+preparedByContact,pre,no_estimate,violation detected,PASS
+newEstimate,pre,no_decision,violation detected,PASS
+hasCurrentEstimate,pre,no_estimate,violation detected,PASS
+noDecisionYet,pre,no_agreement,violation detected,PASS
+policyOfCoursePatient,pre,no_decision,violation detected,PASS
+readyForAgreement,pre,no_review,violation detected,PASS
+agreesCurrentEstimate,pre,full,violation detected,PASS
+agreedByCoursePatient,pre,no_agreement,violation detected,PASS
+insuredNeedsApproval,pre,no_agreement,violation detected,PASS
+insuredOnlyIfApproved,post,no_agreement,violation detected,PASS
+confirmedOnlyWhenSatisfied,post,no_agreement,violation detected,PASS
+failureChangesNothing,post,no_agreement,violation detected,PASS
+addedOnSuccess,post,no_decision,violation detected,PASS
+contactOnly,post,no_decision,violation detected,PASS
+onlyReceptionistSucceeds,post,no_contact,violation detected,PASS
+allocatedOnSuccess,post,no_contact,violation detected,PASS
+failureChangesNothing,post,no_contact,violation detected,PASS
+validAmount,post,no_decision,violation detected,PASS
+failureRecordsNoDecision,post,no_decision,violation detected,PASS
+courseExists,pre,full,violation detected,PASS
+practitionerExists,pre,no_contact,violation detected,PASS
+detailsComplete,pre,full,violation detected,PASS
+walkInByReceptionist,post,full,violation detected,PASS
+newPatientNoDuplicate,post,full,violation detected,PASS
+courseCreated,post,full,violation detected,PASS
+failureCreatesNothing,post,full,violation detected,PASS
+snapshotSavedOnSuccess,post,no_review,violation detected,PASS
+failureSavesNoSnapshot,post,no_review,violation detected,PASS
+reviewOfThatSnapshot,post,no_review,violation detected,PASS
+receivedCopyOnly,post,no_review,violation detected,PASS
+failureChangesNothing,post,no_review,violation detected,PASS
+revisionMatches,pre,full,violation detected,PASS
+decisionForThatEstimate,post,no_decision,violation detected,PASS
+"recordEstimateAgreement (insured, approved)",post,no_agreement,no violation,PASS
+"recordEstimateAgreement (refused, nothing written)",post,no_agreement,no violation,PASS
+allocatePractitioner (receptionist),post,no_contact,no violation,PASS
+requestInsuranceApproval (decision recorded),post,no_decision,no violation,PASS
+requestInitialTreatment (walk-in by receptionist),post,full,no violation,PASS
+printPatientHistory (snapshot saved),post,no_review,no violation,PASS
+recordHistoryReview (received copy),post,no_review,no violation,PASS
+saveCourse (expected revision matches),post,full,no violation,PASS
+"allocatePractitioner (save unconfirmed, outcome unknown)",post,no_contact,no violation,PASS
+recordInitialEstimate (revision added),post,no_decision,no violation,PASS
