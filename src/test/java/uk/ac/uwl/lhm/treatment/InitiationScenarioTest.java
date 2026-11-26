@@ -91,7 +91,8 @@ class InitiationScenarioTest {
       assertNull(confirmation.surcharge());
       InitiationView done = w.view(course);
       assertTrue(done.initiationSatisfied());
-      assertEquals(5, done.revision());
+      // four saved changes: allocation, review, estimate, agreement (printing saves a snapshot)
+      assertEquals(4, done.revision());
     }
 
     @Test
@@ -459,7 +460,7 @@ class InitiationScenarioTest {
     void otherPractitioner() {
       World w = new World();
       CourseId course = w.amiraEstimated();
-      int revision = w.view(course).revision();
+      final int revision = w.view(course).revision();
       EstimateId current = w.view(course).currentEstimateId();
       assertEquals(ErrorCode.NOT_AUTHORISED, w.ops.printPatientHistory(course, JAMES).error());
       assertEquals(ErrorCode.NOT_AUTHORISED, w.ops.recordInitialEstimate(course, "x",

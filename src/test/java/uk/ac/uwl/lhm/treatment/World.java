@@ -36,7 +36,9 @@ final class World {
   static final CallerContext ONLINE = CallerContext.onlinePatient();
 
   /** What the print server does with the next jobs. */
-  enum PrintMode { ACCEPT, REJECT, TIMEOUT }
+  enum PrintMode {
+    ACCEPT, REJECT, TIMEOUT
+  }
 
   PrintMode printMode = PrintMode.ACCEPT;
   final List<String> printed = new ArrayList<>();

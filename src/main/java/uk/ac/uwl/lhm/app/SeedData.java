@@ -1,9 +1,9 @@
 package uk.ac.uwl.lhm.app;
 
 import java.time.LocalDate;
+import uk.ac.uwl.lhm.domain.InsurancePolicy;
 import uk.ac.uwl.lhm.domain.Insurer;
 import uk.ac.uwl.lhm.domain.InsurerId;
-import uk.ac.uwl.lhm.domain.InsurancePolicy;
 import uk.ac.uwl.lhm.domain.Money;
 import uk.ac.uwl.lhm.domain.Patient;
 import uk.ac.uwl.lhm.domain.PatientDetails;
