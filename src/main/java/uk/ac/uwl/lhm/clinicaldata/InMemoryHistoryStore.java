@@ -1,30 +1,48 @@
 package uk.ac.uwl.lhm.clinicaldata;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import uk.ac.uwl.lhm.domain.HistoryEntry;
 import uk.ac.uwl.lhm.domain.HistorySnapshot;
 import uk.ac.uwl.lhm.domain.PatientId;
 import uk.ac.uwl.lhm.domain.SnapshotId;
 
-/** Red-phase stub. */
+/** In-memory HistoryStore for the demonstration and the tests. Thread-safe. */
 public final class InMemoryHistoryStore implements HistoryStore {
-  public void addEntry(PatientId p, HistoryEntry e) {
-    throw new UnsupportedOperationException("not implemented");
+
+  private final Map<PatientId, List<HistoryEntry>> entries = new HashMap<>();
+  private final Map<SnapshotId, HistorySnapshot> snapshots = new HashMap<>();
+
+  /**
+   * Adds a history entry (used to load seed data).
+   *
+   * @param patientId the patient
+   * @param entry the entry
+   */
+  public synchronized void addEntry(PatientId patientId, HistoryEntry entry) {
+    entries.computeIfAbsent(patientId, p -> new ArrayList<>()).add(entry);
   }
 
   @Override
-  public List<HistoryEntry> loadEntries(PatientId patientId) {
-    throw new UnsupportedOperationException("not implemented");
+  public synchronized List<HistoryEntry> loadEntries(PatientId patientId) {
+    List<HistoryEntry> found = new ArrayList<>(entries.getOrDefault(patientId, List.of()));
+    found.sort(Comparator.comparing(HistoryEntry::date));
+    return List.copyOf(found);
   }
 
   @Override
-  public void saveSnapshot(HistorySnapshot snapshot) {
-    throw new UnsupportedOperationException("not implemented");
+  public synchronized void saveSnapshot(HistorySnapshot snapshot) {
+    if (snapshots.putIfAbsent(snapshot.id(), snapshot) != null) {
+      throw new IllegalStateException("snapshot " + snapshot.id() + " already saved");
+    }
   }
 
   @Override
-  public Optional<HistorySnapshot> loadSnapshot(SnapshotId id) {
-    throw new UnsupportedOperationException("not implemented");
+  public synchronized Optional<HistorySnapshot> loadSnapshot(SnapshotId snapshotId) {
+    return Optional.ofNullable(snapshots.get(snapshotId));
   }
 }

@@ -22,8 +22,8 @@ class RoleBasedAccessPolicyTest {
   private static final CallerContext OTHER_PRACTITIONER =
       new CallerContext("PR-02", StaffRole.PRACTITIONER);
 
-  private final StaffAccessPolicy policy = new RoleBasedAccessPolicy(
-      course -> course.equals(COURSE) ? Optional.of(new PractitionerId("PR-01")) : Optional.empty());
+  private final StaffAccessPolicy policy = new RoleBasedAccessPolicy(course ->
+      course.equals(COURSE) ? Optional.of(new PractitionerId("PR-01")) : Optional.empty());
 
   @ParameterizedTest
   @EnumSource(value = InitiationAction.class, names = {"REQUEST_WALK_IN", "LIST_REQUESTS",

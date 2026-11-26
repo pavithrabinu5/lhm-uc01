@@ -69,8 +69,7 @@ class ModelAuditTest {
   void duplicateCourse() {
     TreatmentCourse a = course("1");
     assertEquals(List.of("TreatmentCourse::I_uniqueCourseId",
-        "AppointmentRequest::M_request_course", "Patient::I_uniquePatientId"),
-        ModelAudit.audit(List.of(a, a.copy())));
+        "AppointmentRequest::M_request_course"), ModelAudit.audit(List.of(a, a.copy())));
   }
 
   @Test

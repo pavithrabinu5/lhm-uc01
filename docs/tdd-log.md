@@ -9,3 +9,4 @@
 | red | estimates, revisions, insurer decisions and the patient's agreement (tests first) | 133 | 84 | 49 |
 | green | estimates, revisions, insurer decisions and agreement implemented; course copies are deep | 133 | 133 | 0 |
 | red | staff access policy, clinical data stores and the model audit (tests first) | 173 | 133 | 40 |
+| green | staff access policy, clinical data stores and model audit implemented | 173 | 173 | 0 |

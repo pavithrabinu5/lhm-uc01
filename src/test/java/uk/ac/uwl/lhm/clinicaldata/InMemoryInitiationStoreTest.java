@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test;
 import uk.ac.uwl.lhm.common.ContractViolation;
 import uk.ac.uwl.lhm.domain.AppointmentRequest;
 import uk.ac.uwl.lhm.domain.CourseId;
+import uk.ac.uwl.lhm.domain.InsurancePolicy;
 import uk.ac.uwl.lhm.domain.Insurer;
 import uk.ac.uwl.lhm.domain.InsurerId;
-import uk.ac.uwl.lhm.domain.InsurancePolicy;
 import uk.ac.uwl.lhm.domain.Patient;
 import uk.ac.uwl.lhm.domain.PatientDetails;
 import uk.ac.uwl.lhm.domain.PatientId;
@@ -26,7 +26,9 @@ import uk.ac.uwl.lhm.domain.RequestChannel;
 import uk.ac.uwl.lhm.domain.RequestId;
 import uk.ac.uwl.lhm.domain.TreatmentCourse;
 
-/** The in-memory Clinical Data store behind InitiationStore (A1 5.7 "what the contracts promise"). */
+/**
+ * The in-memory Clinical Data store behind InitiationStore (A1 5.7 "what the contracts promise").
+ */
 class InMemoryInitiationStoreTest {
 
   private static final Instant T0 = Instant.parse("2026-11-20T09:00:00Z");
