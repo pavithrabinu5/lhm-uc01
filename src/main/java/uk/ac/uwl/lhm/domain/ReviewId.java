@@ -1,9 +1,19 @@
 package uk.ac.uwl.lhm.domain;
 
 /**
- * Identifier (red-phase stub).
+ * Identifier of a review (A1 class diagram type {@code ReviewId}).
  *
- * @param value text
+ * @param value the identifier text, never blank
  */
 public record ReviewId(String value) {
+
+  /** Rejects a missing or blank identifier. */
+  public ReviewId {
+    Identifiers.requireText(value, "ReviewId");
+  }
+
+  @Override
+  public String toString() {
+    return value;
+  }
 }

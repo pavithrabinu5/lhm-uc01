@@ -7,7 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Unit tests for {@link Contract}, which turns OCL pre, post and inv statements into runtime checks. */
+/**
+ * Unit tests for {@link Contract}, which turns OCL pre, post and inv statements into run-time
+ * checks.
+ */
 class ContractTest {
 
   @Test

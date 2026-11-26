@@ -1,9 +1,19 @@
 package uk.ac.uwl.lhm.domain;
 
 /**
- * Identifier (red-phase stub).
+ * Identifier of a estimate (A1 class diagram type {@code EstimateId}).
  *
- * @param value text
+ * @param value the identifier text, never blank
  */
 public record EstimateId(String value) {
+
+  /** Rejects a missing or blank identifier. */
+  public EstimateId {
+    Identifiers.requireText(value, "EstimateId");
+  }
+
+  @Override
+  public String toString() {
+    return value;
+  }
 }

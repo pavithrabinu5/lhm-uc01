@@ -1,9 +1,19 @@
 package uk.ac.uwl.lhm.domain;
 
 /**
- * Identifier (red-phase stub).
+ * Identifier of a snapshot (A1 class diagram type {@code SnapshotId}).
  *
- * @param value text
+ * @param value the identifier text, never blank
  */
 public record SnapshotId(String value) {
+
+  /** Rejects a missing or blank identifier. */
+  public SnapshotId {
+    Identifiers.requireText(value, "SnapshotId");
+  }
+
+  @Override
+  public String toString() {
+    return value;
+  }
 }

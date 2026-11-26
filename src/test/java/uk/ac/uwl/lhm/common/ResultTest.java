@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Unit tests for {@link Result}, the A1 Result&lt;T&gt;: either a value or an error, never both. */
+/**
+ * Unit tests for {@link Result}, the A1 Result&lt;T&gt;: either a value or an error, never both.
+ */
 class ResultTest {
 
   @Test
@@ -61,7 +63,8 @@ class ResultTest {
   @DisplayName("A failure built from a contract violation keeps the OCL constraint name")
   void failureFromViolation() {
     ContractViolation violation =
-        new ContractViolation(ContractViolation.Kind.PRE, "TreatmentCourse::recordReview pre copyReceived");
+        new ContractViolation(ContractViolation.Kind.PRE,
+            "TreatmentCourse::recordReview pre copyReceived");
     Result<String> result = Result.failure(violation);
     assertEquals(ErrorCode.RULE_VIOLATED, result.error());
     assertEquals("TreatmentCourse::recordReview pre copyReceived", result.detail());

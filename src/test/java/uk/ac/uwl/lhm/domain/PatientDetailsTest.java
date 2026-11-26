@@ -10,7 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** Tests the patient details value used by requestInitialTreatment (OCL pre detailsComplete, BR-03). */
+/**
+ * Tests the patient details value used by requestInitialTreatment (OCL pre detailsComplete,
+ * BR-03).
+ */
 class PatientDetailsTest {
 
   private static final LocalDate DOB = LocalDate.of(1988, 4, 12);
@@ -22,7 +25,8 @@ class PatientDetailsTest {
   }
 
   @ParameterizedTest(name = "family=''{0}'' given=''{1}'' contact=''{2}''")
-  @CsvSource({"'', Amira, a@x.com", "Hassan, '', a@x.com", "Hassan, Amira, ''", "'  ', Amira, a@x.com"})
+  @CsvSource({"'', Amira, a@x.com", "Hassan, '', a@x.com", "Hassan, Amira, ''",
+      "'  ', Amira, a@x.com"})
   @DisplayName("Any blank field makes the details incomplete")
   void incompleteDetails(String family, String given, String contact) {
     assertFalse(new PatientDetails(family, given, DOB, contact).isComplete());
@@ -46,7 +50,8 @@ class PatientDetailsTest {
   @DisplayName("A different birth date or name is a different identity")
   void differentIdentity() {
     PatientDetails a = new PatientDetails("Hassan", "Amira", DOB, "a@x.com");
-    assertFalse(a.sameIdentityAs(new PatientDetails("Hassan", "Amira", DOB.plusDays(1), "a@x.com")));
+    PatientDetails laterBirth = new PatientDetails("Hassan", "Amira", DOB.plusDays(1), "a@x.com");
+    assertFalse(a.sameIdentityAs(laterBirth));
     assertFalse(a.sameIdentityAs(new PatientDetails("Hassan", "Amina", DOB, "a@x.com")));
   }
 
@@ -60,7 +65,8 @@ class PatientDetailsTest {
   @Test
   @DisplayName("Null fields are stored as empty text rather than null")
   void nullTextBecomesEmpty() {
-    assertThrows(NullPointerException.class, () -> new PatientDetails("a", "b", DOB, "c").sameIdentityAs(null));
+    PatientDetails details = new PatientDetails("a", "b", DOB, "c");
+    assertThrows(NullPointerException.class, () -> details.sameIdentityAs(null));
     assertFalse(new PatientDetails(null, null, DOB, null).isComplete());
   }
 }
