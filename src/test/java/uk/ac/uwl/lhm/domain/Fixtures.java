@@ -59,6 +59,41 @@ final class Fixtures {
         true, snapshot, by);
   }
 
+  static Insurer thames() {
+    return new Insurer(new InsurerId("INS-1"), "Thames Health Insurance");
+  }
+
+  static InsurancePolicy policy(Patient holder) {
+    return new InsurancePolicy(new PolicyId("POL-5001"), "THI-778812", LocalDate.of(2027, 12, 31),
+        thames(), holder.id());
+  }
+
+  static InsuranceDecision approved(InsurancePolicy policy, String surcharge) {
+    return new InsuranceDecision(new DecisionId("D-0001"), DecisionStatus.APPROVED,
+        surcharge == null ? null : Money.gbp(surcharge), null, T2, policy);
+  }
+
+  static InsuranceDecision denied(InsurancePolicy policy) {
+    return new InsuranceDecision(new DecisionId("D-0002"), DecisionStatus.DENIED, null,
+        "Allergy testing not covered", T2, policy);
+  }
+
+  static CostEstimate estimate(String id, Practitioner by, String amount) {
+    return new CostEstimate(new EstimateId(id), T2, "Consultation, allergy panel", Money.gbp(amount),
+        by);
+  }
+
+  static EstimateAgreement agreement(CostEstimate estimate, Patient patient, FundingSource funding) {
+    return new EstimateAgreement(new AgreementId("A-0001"), T2, estimate, patient, sarah(), funding);
+  }
+
+  /** A reviewed course with one saved estimate E-0001 of 1250.00 by Dr Patel. */
+  static TreatmentCourse estimatedCourse() {
+    TreatmentCourse course = reviewedCourse();
+    course.addEstimate(estimate("E-0001", sarah(), "1250.00"));
+    return course;
+  }
+
   static TreatmentCourse reviewedCourse() {
     TreatmentCourse course = allocatedCourse();
     course.recordReview(review(snapshot(course.patient(), ""), sarah(), ""));

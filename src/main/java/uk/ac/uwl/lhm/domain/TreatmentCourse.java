@@ -116,6 +116,42 @@ public final class TreatmentCourse {
         && currentEstimate != null && currentEstimate.agreement().isPresent();
   }
 
+  /** Red-phase stub. @param e estimate */
+  public void addEstimate(CostEstimate e) {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
+  /** Red-phase stub. @param d decision */
+  public void recordInsuranceDecision(InsuranceDecision d) {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
+  /** Red-phase stub. @param a agreement */
+  public void recordAgreement(EstimateAgreement a) {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
+  /** Red-phase stub. @param id id @return estimate */
+  public Optional<CostEstimate> estimate(EstimateId id) {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
+  static boolean currentSubsetsEstimates(List<CostEstimate> all, CostEstimate current) {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
+  static boolean estimatesByContact(List<CostEstimate> all, Practitioner contact) {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
+  static boolean atMostOneAgreedEstimate(List<CostEstimate> all) {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
+  static boolean agreementOnlyOnCurrent(List<CostEstimate> all, CostEstimate current) {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
   // ------------------------------------------------------------------ copies and revisions
 
   /**

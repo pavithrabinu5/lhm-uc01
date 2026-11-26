@@ -1,19 +1,34 @@
 package uk.ac.uwl.lhm.domain;
 
+import java.time.Instant;
 import java.util.Optional;
 
-/**
- * A priced proposal for the course. This first increment has no agreement yet; the estimate
- * rules are added in the next test-driven cycle.
- */
+/** Red-phase stub. */
 public final class CostEstimate {
+  public CostEstimate(EstimateId id, Instant at, String services, Money amount, Practitioner by) {
+  }
 
-  /**
-   * Returns the agreement to this estimate, if any.
-   *
-   * @return no agreement in this increment
-   */
-  public Optional<Object> agreement() {
+  public EstimateId id() {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
+  public Money amount() {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
+  public Optional<InsuranceDecision> decision() {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
+  public Optional<EstimateAgreement> agreement() {
     return Optional.empty();
+  }
+
+  void attachDecision(InsuranceDecision d) {
+    throw new UnsupportedOperationException("not implemented");
+  }
+
+  void attachAgreement(EstimateAgreement a) {
+    throw new UnsupportedOperationException("not implemented");
   }
 }

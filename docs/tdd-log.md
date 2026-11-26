@@ -6,3 +6,4 @@
 | green | common results, contracts and domain value types implemented | 54 | 54 | 0 |
 | red | course creation, contact allocation, history snapshot and review rules (tests first) | 84 | 54 | 30 |
 | green | course creation, contact allocation, history snapshot and review rules implemented | 84 | 84 | 0 |
+| red | estimates, revisions, insurer decisions and the patient's agreement (tests first) | 133 | 84 | 49 |
