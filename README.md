@@ -14,7 +14,7 @@ use case.
 ## Option A: with Maven
 
 ```
-mvn test                    # compile and run all 248 tests
+mvn test                    # compile and run all the tests
 mvn -q compile exec:java    # run the console demonstration
 mvn -Pcoverage verify       # tests plus a JaCoCo coverage report in target/site/jacoco
 ```
