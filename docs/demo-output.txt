@@ -1,0 +1,46 @@
+
+== UC01 Initiate Treatment Course for a New Patient - main scenario (insured) ==
+1-2   requestInitialTreatment (online, Amira)        OK    InitiationReference[courseId=C-0001, requestId=REQ-0001, patientId=P-1001]
+5-6   listRequestsForAllocation (receptionist)       OK    1 waiting: Amira Hassan
+9-10  listPractitioners                              OK    [Dr Sarah Patel, Dr James Lee, Dr Priya Nair]
+11-12 allocatePractitioner PR-01                     OK    Dr Sarah Patel
+13-14 getInitiationDetails (contact practitioner)    OK    revision 1
+15-18 printPatientHistory: EDMS documents fetched, printout follows
+LHM patient history by treatment category and year
+Patient P-1001   Snapshot S-0001
+
+Operations and vaccinations: 2023
+  2023-01-05  [EDMS DOC-0081] Influenza vaccination record
+
+Clinical reports and documents: 2022
+  2022-06-01  [EDMS DOC-0077] Referral letter: penicillin allergy noted
+
+Printed 2026-11-20T09:00:00Z. Confirm receipt when recording the review.
+      historyResult                                  OK    S-0001, 2 EDMS documents, 0 LHM entries
+      (human) practitioner collects and reads the printout
+19-20 recordHistoryReview (printed copy received)    OK    R-0001
+21-22 recordInitialEstimate                          OK    E-0001 GBP 1250.00
+23-26 requestInsuranceApproval (Thames)              OK    APPROVED, surcharge GBP 75.00
+27-28 recordEstimateAgreement (INSURED)              OK    confirmed E-0001 GBP 1250.00 + surcharge GBP 75.00
+      course state                                   OK    initiation satisfied = true, revision 5
+
+== Bridge: the same snapshot through the network printer (no report change) ==
+      ACCEPTED NET-ward-2-0001: NET-ward-2-0001 queued on ward-2 (10 lines)
+
+== Alternative flows ==
+2.2   possible existing patient (Grace Smith)        FAIL  POSSIBLE_DUPLICATE - possible existing patient: an identity check is needed before continuing
+1.1   walk-in entered by receptionist (Daniel)       OK    C-0002
+8.1   no history held: the absence statement is printed
+LHM patient history by treatment category and year
+Patient P-1002   Snapshot S-0002
+
+Limitations
+  No previous history is held for this patient by LHM or the EDMS.
+
+Printed 2026-11-20T09:00:00Z. Confirm receipt when recording the review.
+8.2   review without the printed copy                FAIL  RULE_VIOLATED - HistoryReview::H_onlyAfterPrintedCopy
+8.1   review that drops the stated limitation        FAIL  RULE_VIOLATED - HistoryReview::H_limitationsCarriedOver
+11.1  estimate of zero                               FAIL  INVALID_INPUT - the amount must be above zero
+12.3  insured agreement without an approval          FAIL  RULE_VIOLATED - TreatmentCourse::recordAgreement pre insuredNeedsApproval
+13    self-pay agreement                             OK    confirmed GBP 180.00
+Any   another practitioner tries to act              FAIL  NOT_AUTHORISED - PR-02 is not the contact practitioner of C-0002

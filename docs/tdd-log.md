@@ -17,3 +17,4 @@
 | red | system operations of UC01, tested through every A1 flow (tests first) | 227 | 198 | 29 |
 | green | system operations implemented; every A1 flow passes end to end | 227 | 227 | 0 |
 | green | robustness, system contract, architecture and OCL traceability tests added (all pass) | 247 | 247 | 0 |
+| green | console demonstration of UC01 with a smoke test | 248 | 248 | 0 |
