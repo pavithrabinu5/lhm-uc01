@@ -1,3 +1,5 @@
 target/
 lib/
 *.exec
+__pycache__/
+ocl/results/case.cmd
