@@ -112,6 +112,27 @@ class OclTraceabilityTest {
   }
 
   @Test
+  @DisplayName("Every constraint name used in the code exists in the OCL specification")
+  void noConstraintOutsideTheSpecification() {
+    Pattern qualified = Pattern.compile("\"(\\w+::\\w+(?: (?:pre|post) \\w+)?)\"");
+    Pattern system = Pattern.compile("SYSTEM \\+ \"(\\w+ (?:pre|post) \\w+)\"");
+    List<String> unknown = new ArrayList<>();
+    Matcher m = qualified.matcher(mainCode);
+    while (m.find()) {
+      if (!CONSTRAINTS.contains(m.group(1))) {
+        unknown.add(m.group(1));
+      }
+    }
+    m = system.matcher(mainCode);
+    while (m.find()) {
+      if (!CONSTRAINTS.contains("LHMPracticeManagementSystem::" + m.group(1))) {
+        unknown.add("LHMPracticeManagementSystem::" + m.group(1));
+      }
+    }
+    assertEquals(List.of(), unknown);
+  }
+
+  @Test
   @DisplayName("The query isInitiationSatisfied exists on TreatmentCourse")
   void query() {
     assertTrue(mainCode.contains("public boolean isInitiationSatisfied()"));

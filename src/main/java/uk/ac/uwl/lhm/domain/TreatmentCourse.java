@@ -84,10 +84,12 @@ public final class TreatmentCourse {
    *   pre contactAllocated: self.contactPractitioner-&gt;notEmpty()
    *   pre noReviewYet: self.review-&gt;isEmpty()
    *   pre reviewerIsContact: r.reviewedBy = self.contactPractitioner
-   *   pre copyReceived: r.printedCopyReceived = true
    *   pre snapshotOfCoursePatient: r.reviewedSnapshot.patient = self.patient
    *   post reviewSet: self.review = r
    * </pre>
+   *
+   * <p>A received printed copy is not re-checked here: the review's own invariant
+   * {@code H_onlyAfterPrintedCopy} already refuses to create a review without one.
    *
    * @param newReview the review to record
    */
@@ -98,8 +100,6 @@ public final class TreatmentCourse {
     Contract.require(review == null, "TreatmentCourse::recordReview pre noReviewYet");
     Contract.require(newReview.reviewedBy().equals(contactPractitioner),
         "TreatmentCourse::recordReview pre reviewerIsContact");
-    Contract.require(newReview.printedCopyReceived(),
-        "TreatmentCourse::recordReview pre copyReceived");
     Contract.require(newReview.reviewedSnapshot().patientId().equals(patient.id()),
         "TreatmentCourse::recordReview pre snapshotOfCoursePatient");
     review = newReview;

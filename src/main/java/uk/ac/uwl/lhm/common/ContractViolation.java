@@ -5,7 +5,7 @@ import java.util.Objects;
 /**
  * Thrown when an OCL constraint is broken at run time. The constraint identifier uses the names
  * from the USE model (ocl/LHM_UC01.use), for example
- * {@code "TreatmentCourse::recordReview pre copyReceived"} or
+ * {@code "TreatmentCourse::recordReview pre snapshotOfCoursePatient"} or
  * {@code "TreatmentCourse::E_currentSubsetsEstimates"}, so every failure can be traced to the
  * specification.
  */

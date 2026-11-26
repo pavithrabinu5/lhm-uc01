@@ -64,9 +64,9 @@ class ResultTest {
   void failureFromViolation() {
     ContractViolation violation =
         new ContractViolation(ContractViolation.Kind.PRE,
-            "TreatmentCourse::recordReview pre copyReceived");
+            "TreatmentCourse::recordReview pre snapshotOfCoursePatient");
     Result<String> result = Result.failure(violation);
     assertEquals(ErrorCode.RULE_VIOLATED, result.error());
-    assertEquals("TreatmentCourse::recordReview pre copyReceived", result.detail());
+    assertEquals("TreatmentCourse::recordReview pre snapshotOfCoursePatient", result.detail());
   }
 }
