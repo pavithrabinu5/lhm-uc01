@@ -190,6 +190,19 @@ class InitiationScenarioTest {
   class Allocation {
 
     @Test
+    @DisplayName("allocatePractitioner returns the saved state (revision and contact as stored)")
+    void allocationReturnsSavedState() {
+      World w = new World();
+      CourseId course = w.amiraRequests();
+      InitiationView returned =
+          w.ops.allocatePractitioner(course, new PractitionerId("PR-01"), RECEPTION).value();
+      InitiationView stored = w.view(course);
+      assertEquals(stored.revision(), returned.revision());
+      assertEquals(1, returned.revision());
+      assertEquals(stored.contactPractitioner(), returned.contactPractitioner());
+    }
+
+    @Test
     @DisplayName("5.1 Unknown practitioner: no allocation")
     void unknownPractitioner() {
       World w = new World();
@@ -357,6 +370,36 @@ class InitiationScenarioTest {
   @Nested
   @DisplayName("12.x and 13.2: insurer decisions and the patient's answer")
   class Insurance {
+
+    @Test
+    @DisplayName("A surcharge is confirmed only for an insured agreement, not for self-pay")
+    void surchargeOnlyWhenInsured() {
+      World w = new World();
+      CourseId course = w.amiraEstimated();
+      EstimateId estimate = w.view(course).currentEstimateId();
+      InsuranceDecision decision =
+          w.ops.requestInsuranceApproval(course, estimate, AMIRA_POLICY, SARAH).value();
+      assertEquals(Money.gbp("75.00"), decision.surcharge().orElseThrow());
+      InitiationConfirmation confirmation = w.agree(course, FundingSource.SELF_PAY).value();
+      assertEquals(FundingSource.SELF_PAY, confirmation.funding());
+      assertNull(confirmation.surcharge());
+    }
+
+    @Test
+    @DisplayName("recordInitialEstimate after the agreement: refused by addEstimate pre "
+        + "noAgreementYet; nothing is saved")
+    void noEstimateAfterAgreement() {
+      World w = new World();
+      CourseId course = w.amiraEstimated();
+      w.agree(course, FundingSource.SELF_PAY).value();
+      int revision = w.view(course).revision();
+      Result<CostEstimate> late =
+          w.ops.recordInitialEstimate(course, "Extra check-up", Money.gbp("50.00"), SARAH);
+      assertEquals(ErrorCode.RULE_VIOLATED, late.error());
+      assertEquals("TreatmentCourse::addEstimate pre noAgreementYet", late.detail());
+      assertEquals(revision, w.view(course).revision());
+      assertEquals(1, w.view(course).estimateCount());
+    }
 
     @Test
     @DisplayName("12.3 Denied: insured agreement refused, self-pay still possible")

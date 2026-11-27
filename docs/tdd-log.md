@@ -22,3 +22,4 @@
 | refactor | traceability tests now require the full constraint name in a check and a test of the same operation; the insured scenario asserts its revision | 249 | 249 | 0 |
 | green | test: surcharge decision table also covers a denial with 5.00 | 250 | 250 | 0 |
 | refactor | rename the root package from uk.ac.uwl.lhm to lhm (no behaviour change) | 250 | 250 | 0 |
+| red | tests for the review findings: allocation returns saved state, no estimate after agreement (receiver stays valid), surcharge only for insured agreements | 254 | 249 | 5 |

@@ -79,7 +79,7 @@ class OclTraceabilityTest {
     long pres = CONSTRAINTS.stream().filter(c -> c.contains(" pre ")).count();
     long posts = CONSTRAINTS.stream().filter(c -> c.contains(" post ")).count();
     assertEquals(34, invariants);
-    assertEquals(24, pres);
+    assertEquals(25, pres);
     assertEquals(32, posts);
   }
 

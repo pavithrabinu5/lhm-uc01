@@ -50,6 +50,22 @@ class AgreementTest {
   }
 
   @Test
+  @DisplayName("addEstimate pre noAgreementYet: no new estimate after the agreement; the course "
+      + "is unchanged and still valid")
+  void noEstimateAfterAgreement() {
+    TreatmentCourse course = Fixtures.estimatedCourse();
+    CostEstimate agreed = course.currentEstimate().orElseThrow();
+    course.recordAgreement(agreement(agreed, amira(), FundingSource.SELF_PAY));
+    List<CostEstimate> before = List.copyOf(course.estimates());
+    assertPre("TreatmentCourse::addEstimate pre noAgreementYet",
+        () -> course.addEstimate(estimate("E-9999", sarah(), "10.00")));
+    assertEquals(before, course.estimates());
+    assertEquals(agreed, course.currentEstimate().orElseThrow());
+    course.checkInvariants();
+    assertTrue(course.isInitiationSatisfied());
+  }
+
+  @Test
   @DisplayName("Insured agreement with an approved decision completes initiation")
   void insuredApprovedCompletes() {
     TreatmentCourse course = Fixtures.estimatedCourse();
