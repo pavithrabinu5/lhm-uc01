@@ -31,8 +31,9 @@ echo "1. Style (Google Java Style, config/checkstyle.xml)"
 checkstyle -c config/checkstyle.xml src/main/java src/test/java tools > "$Q/checkstyle.txt" 2>&1
 status=$?
 warnings=$(grep -c '^\[WARN\]' "$Q/checkstyle.txt")
+finished=$(grep -c '^Audit done' "$Q/checkstyle.txt")
 echo "   warnings: $warnings"
-result style $(( status != 0 || warnings != 0 ))
+result style $(( status != 0 || finished == 0 || warnings != 0 ))
 
 echo "2. Tests with branch coverage (JaCoCo)"
 JAVA_AGENT="-javaagent:${JACOCO_AGENT}=destfile=target/jacoco.exec" scripts/run-tests.sh \
@@ -56,11 +57,15 @@ result javadoc $(( status != 0 || problems != 0 ))
 
 echo "4. Cyclomatic complexity per method"
 checkstyle -c config/metrics.xml src/main/java > "$Q/metrics.txt" 2>&1
+status=$?
+finished=$(grep -c '^Audit done' "$Q/metrics.txt")
 sed -n 's/.*Cyclomatic Complexity is \([0-9]*\).*/\1/p' "$Q/metrics.txt" > "$Q/complexity.txt"
 methods=$(wc -l < "$Q/complexity.txt")
 sort -n "$Q/complexity.txt" | awk '{a[NR]=$1; s+=$1} END {if (NR) printf \
   "   methods with branches: %d, mean %.1f, max %d\n", NR, s/NR, a[NR]}'
-result complexity $(( methods == 0 ))
+# The metrics configuration reports every method with branches (as information) on purpose, so
+# the stage fails only if Checkstyle did not run to completion or measured nothing.
+result complexity $(( status != 0 || finished == 0 || methods == 0 ))
 
 echo "5. OCL specification checked with USE"
 python3 ocl/run_ocl_checks.py > "$Q/ocl.txt" 2>&1

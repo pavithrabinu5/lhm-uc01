@@ -183,8 +183,11 @@ operations
     TreatmentCourse.allInstances()->any(c | c.courseId = id)
 
   -- Contracts of the system operations that change data (A1 InitiationOperations).
-  -- pre lists what must hold for success; the post conditions say what success
-  -- guarantees and that a failure leaves the course unchanged.
+  -- As in standard OCL, each contract covers only calls that satisfy its preconditions; the
+  -- postconditions say what success guarantees and that an ordinary refusal leaves the course
+  -- unchanged. Calls outside the preconditions (an unknown course or practitioner, incomplete
+  -- details) are rejected by the Java system class with a failure Result: that is additional
+  -- defensive behaviour, not specified by these contracts.
   requestInitialTreatment(details : Tuple(familyName : String, givenName : String, dateOfBirth : Integer, contact : String),
                           channel : RequestChannel, callerId : String, callerRole : StaffRole) : Result
     pre detailsComplete: details.familyName.size() > 0 and details.givenName.size() > 0

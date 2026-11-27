@@ -18,6 +18,8 @@ public record Money(BigDecimal amount, Currency currency) {
   /**
    * Validates the components and normalises the scale.
    *
+   * @param amount the amount, normalised to two decimal places
+   * @param currency the currency
    * @throws IllegalArgumentException if the amount has fractions of a minor unit
    */
   public Money {

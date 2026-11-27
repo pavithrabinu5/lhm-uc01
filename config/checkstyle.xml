@@ -321,7 +321,10 @@
       <property name="allowMissingParamTags" value="true"/>
       <property name="allowMissingReturnTag" value="true"/>
       <property name="allowedAnnotations" value="Override, Test"/>
-      <property name="tokens" value="METHOD_DEF, CTOR_DEF, ANNOTATION_FIELD_DEF, COMPACT_CTOR_DEF"/>
+      <!-- LHM change: COMPACT_CTOR_DEF removed. Checkstyle 8.36 reports the @param tags of a
+           record's compact constructor as unused, but javadoc on JDK 17 requires them, so
+           javadoc -Xdoclint (scripts/quality.sh stage 3) checks those comments instead. -->
+      <property name="tokens" value="METHOD_DEF, CTOR_DEF, ANNOTATION_FIELD_DEF"/>
     </module>
     <module name="MissingJavadocMethod">
       <property name="scope" value="public"/>

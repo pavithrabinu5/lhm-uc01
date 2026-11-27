@@ -11,7 +11,11 @@ import lhm.domain.PatientId;
  */
 public record PatientSummary(PatientId patientId) {
 
-  /** Requires the identifier. */
+  /**
+   * Requires the identifier.
+   *
+   * @param patientId the existing patient's identifier
+   */
   public PatientSummary {
     Objects.requireNonNull(patientId, "patientId");
   }

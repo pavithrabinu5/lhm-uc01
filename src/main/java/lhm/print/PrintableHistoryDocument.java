@@ -18,7 +18,15 @@ import lhm.domain.SnapshotId;
 public record PrintableHistoryDocument(String title, PatientId patientId, SnapshotId snapshotId,
     List<Section> sections, String footer) {
 
-  /** Copies the sections so the document cannot change after it is built. */
+  /**
+   * Copies the sections so the document cannot change after it is built.
+   *
+   * @param title the document title
+   * @param patientId the patient
+   * @param snapshotId the snapshot the printout shows, so a review can name it
+   * @param sections the body, in print order
+   * @param footer the closing line
+   */
   public PrintableHistoryDocument {
     Objects.requireNonNull(title, "title");
     Objects.requireNonNull(patientId, "patientId");
@@ -35,7 +43,12 @@ public record PrintableHistoryDocument(String title, PatientId patientId, Snapsh
    */
   public record Section(String heading, List<String> lines) {
 
-    /** Copies the lines. */
+    /**
+     * Copies the lines.
+     *
+     * @param heading the heading
+     * @param lines the lines under it
+     */
     public Section {
       Objects.requireNonNull(heading, "heading");
       lines = List.copyOf(lines);

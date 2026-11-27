@@ -7,7 +7,11 @@ package lhm.domain;
  */
 public record AgreementId(String value) {
 
-  /** Rejects a missing or blank identifier. */
+  /**
+   * Rejects a missing or blank identifier.
+   *
+   * @param value the identifier text, never blank
+   */
   public AgreementId {
     Identifiers.requireText(value, "AgreementId");
   }

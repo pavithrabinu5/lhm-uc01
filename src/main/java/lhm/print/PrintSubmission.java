@@ -12,7 +12,13 @@ import java.util.Objects;
  */
 public record PrintSubmission(PrintStatus status, String jobReference, String message) {
 
-  /** Requires the status and replaces missing text with empty strings. */
+  /**
+   * Requires the status and replaces missing text with empty strings.
+   *
+   * @param status accepted, rejected or unconfirmed
+   * @param jobReference the printer's job reference, or empty
+   * @param message a short explanation
+   */
   public PrintSubmission {
     Objects.requireNonNull(status, "status");
     jobReference = Objects.toString(jobReference, "");

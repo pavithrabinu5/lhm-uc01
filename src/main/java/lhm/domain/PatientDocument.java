@@ -15,7 +15,15 @@ import java.util.Objects;
 public record PatientDocument(String documentId, PatientId patientId, LocalDate date,
     TreatmentCategory category, String title) {
 
-  /** Requires every component. */
+  /**
+   * Requires every component.
+   *
+   * @param documentId the EDMS document identifier
+   * @param patientId the patient the EDMS says the document belongs to
+   * @param date the document date
+   * @param category the treatment category the document belongs to
+   * @param title a short title
+   */
   public PatientDocument {
     Objects.requireNonNull(documentId, "documentId");
     Objects.requireNonNull(patientId, "patientId");

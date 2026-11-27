@@ -12,7 +12,13 @@ import java.util.Objects;
  */
 public record HistoryEntry(LocalDate date, TreatmentCategory category, String description) {
 
-  /** Requires every component. */
+  /**
+   * Requires every component.
+   *
+   * @param date when the treatment took place
+   * @param category the treatment category used to group the printout
+   * @param description what was done
+   */
   public HistoryEntry {
     Objects.requireNonNull(date, "date");
     Objects.requireNonNull(category, "category");

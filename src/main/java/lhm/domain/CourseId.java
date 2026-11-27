@@ -7,7 +7,11 @@ package lhm.domain;
  */
 public record CourseId(String value) {
 
-  /** Rejects a missing or blank identifier. */
+  /**
+   * Rejects a missing or blank identifier.
+   *
+   * @param value the identifier text, never blank
+   */
   public CourseId {
     Identifiers.requireText(value, "CourseId");
   }

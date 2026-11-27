@@ -17,7 +17,14 @@ import java.util.Objects;
 public record PatientDetails(String familyName, String givenName, LocalDate dateOfBirth,
     String contact) {
 
-  /** Replaces missing text with empty strings. */
+  /**
+   * Replaces missing text with empty strings.
+   *
+   * @param familyName the family name
+   * @param givenName the given name
+   * @param dateOfBirth the date of birth, or null when not given
+   * @param contact an e-mail address or telephone number
+   */
   public PatientDetails {
     familyName = Objects.toString(familyName, "");
     givenName = Objects.toString(givenName, "");
