@@ -133,6 +133,7 @@ operations
       insert (self, e) into CurrentEstimate
     end
     pre reviewRecorded: self.review->notEmpty()
+    pre noAgreementYet: self.estimates->forAll(x | x.agreement->isEmpty())
     pre preparedByContact: e.preparedBy = self.contactPractitioner
     pre newEstimate: not self.estimates->includes(e)
     -- e.amount > 0 is guaranteed by inv E_positiveAmount on CostEstimate
@@ -166,8 +167,9 @@ operations
 end
 
 -- The outcome of a system operation (A1 Result<T>): ok, or a failure with an error code.
--- A failure with error 'SAVE_UNCONFIRMED' means the outcome is unknown (A1 "Any" row), so the
--- "failure changes nothing" postconditions below exclude it.
+-- The "failure changes nothing" postconditions below cover ordinary refusals only. They exclude
+-- 'SAVE_UNCONFIRMED' (the outcome is unknown, A1 "Any" row) and 'CONFLICT' (another session
+-- saved the course first: this call wrote nothing, but the course did change).
 class Result
 attributes
   ok : Boolean
@@ -195,7 +197,8 @@ operations
             and p.details.dateOfBirth = details.dateOfBirth)->size() = 1
     post courseCreated: result.ok implies
           TreatmentCourse.allInstances()->size() = TreatmentCourse.allInstances@pre()->size() + 1
-    post failureCreatesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+    post failureCreatesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED'
+                               and result.error <> 'CONFLICT') implies
           TreatmentCourse.allInstances()->size() = TreatmentCourse.allInstances@pre()->size()
           and Patient.allInstances()->size() = Patient.allInstances@pre()->size()
 
@@ -206,7 +209,8 @@ operations
     post allocatedOnSuccess: result.ok implies
           self.course(courseId).contactPractitioner.practitionerId = practitionerId
     post onlyReceptionistSucceeds: result.ok implies callerRole = StaffRole::RECEPTIONIST
-    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED'
+                               and result.error <> 'CONFLICT') implies
           self.course(courseId).contactPractitioner = self.course(courseId).contactPractitioner@pre
 
   printPatientHistory(courseId : String, callerId : String, callerRole : StaffRole) : Result
@@ -214,7 +218,8 @@ operations
     post snapshotSavedOnSuccess: result.ok implies
           self.course(courseId).patient.historySnapshot->size()
             = self.course(courseId).patient.historySnapshot@pre->size() + 1
-    post failureSavesNoSnapshot: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+    post failureSavesNoSnapshot: (not result.ok and result.error <> 'SAVE_UNCONFIRMED'
+                               and result.error <> 'CONFLICT') implies
           self.course(courseId).patient.historySnapshot = self.course(courseId).patient.historySnapshot@pre
 
   recordHistoryReview(courseId : String, snapshotId : String, findings : String, limitations : String,
@@ -224,7 +229,8 @@ operations
           (self.course(courseId).review.reviewedSnapshot.snapshotId = snapshotId
            and self.course(courseId).review.findings = findings)
     post receivedCopyOnly: result.ok implies printedCopyReceived
-    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED'
+                               and result.error <> 'CONFLICT') implies
           self.course(courseId).review = self.course(courseId).review@pre
 
   recordInitialEstimate(courseId : String, proposedServices : String, amount : Real,
@@ -238,7 +244,8 @@ operations
           (callerRole = StaffRole::PRACTITIONER
            and self.course(courseId).contactPractitioner.practitionerId = callerId)
     post validAmount: result.ok implies amount > 0
-    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED'
+                               and result.error <> 'CONFLICT') implies
           self.course(courseId).estimates = self.course(courseId).estimates@pre
 
   requestInsuranceApproval(courseId : String, estimateId : String, policyId : String,
@@ -248,7 +255,8 @@ operations
           (self.course(courseId).currentEstimate.estimateId = estimateId
            and self.course(courseId).currentEstimate.decision->notEmpty()
            and self.course(courseId).currentEstimate.decision.madeUnder.policyId = policyId)
-    post failureRecordsNoDecision: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+    post failureRecordsNoDecision: (not result.ok and result.error <> 'SAVE_UNCONFIRMED'
+                               and result.error <> 'CONFLICT') implies
           self.course(courseId).estimates->forAll(e | e.decision = e.decision@pre)
 
   recordEstimateAgreement(courseId : String, estimateId : String, funding : FundingSource,
@@ -260,7 +268,8 @@ operations
            and self.course(courseId).currentEstimate.agreement.funding = funding)
     post insuredOnlyIfApproved: (result.ok and funding = FundingSource::INSURED) implies
           self.course(courseId).currentEstimate.decision.status = DecisionStatus::APPROVED
-    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED') implies
+    post failureChangesNothing: (not result.ok and result.error <> 'SAVE_UNCONFIRMED'
+                               and result.error <> 'CONFLICT') implies
           self.course(courseId).estimates->forAll(e | e.agreement = e.agreement@pre)
 end
 

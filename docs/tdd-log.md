@@ -23,3 +23,4 @@
 | green | test: surcharge decision table also covers a denial with 5.00 | 250 | 250 | 0 |
 | refactor | rename the root package from uk.ac.uwl.lhm to lhm (no behaviour change) | 250 | 250 | 0 |
 | red | tests for the review findings: allocation returns saved state, no estimate after agreement (receiver stays valid), surcharge only for insured agreements | 254 | 249 | 5 |
+| green | review fixes: allocation returns the saved view; addEstimate pre noAgreementYet keeps a refused course valid; surcharge confirmed only for insured agreements; OCL failure posts exclude CONFLICT; quality script fails on any failed stage; OCL runner documented | 254 | 254 | 0 |

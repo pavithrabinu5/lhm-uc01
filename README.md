@@ -56,7 +56,7 @@ used to show duplicate detection). The clock is fixed, so identifiers and output
 
 ## OCL
 
-`ocl/LHM_UC01.use` is the OCL specification (34 invariants, 24 preconditions, 32
+`ocl/LHM_UC01.use` is the OCL specification (34 invariants, 25 preconditions, 32
 postconditions), checked with the USE tool; see `ocl/README.md`. Every constraint is
 implemented under its OCL name and named by a test (`OclTraceabilityTest`).
 
@@ -66,5 +66,6 @@ implemented under its OCL name and named by a test (`OclTraceabilityTest`).
 * `docs/demo-output.txt`: output of the demonstration.
 * `docs/reverse/`: class diagram reverse-engineered from the compiled code, and the check of
   the code against every A1 class, attribute and operation.
-* `scripts/quality.sh`: developer quality gate (Checkstyle, coverage, Javadoc, complexity, OCL);
+* `scripts/quality.sh`: optional developer quality report (Checkstyle, coverage, Javadoc, complexity,
+  OCL); it exits with status 1 if any stage fails or a tool is missing;
   it needs locally installed tools and is not needed to run the system.

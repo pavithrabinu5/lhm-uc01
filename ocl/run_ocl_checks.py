@@ -154,6 +154,10 @@ CASES = [
     ("preparedByContact", "pre", "no_estimate",
      "!create ex : CostEstimate\n!set ex.amount := 100.0\n!insert (james, ex) into PreparedBy\n!course.addEstimate(ex)"),
     ("newEstimate", "pre", "no_decision", "!course.addEstimate(est1)"),
+    ("noAgreementYet", "pre", "full",
+     "!create ex : CostEstimate\n!set ex.estimateId := 'E-0009'\n!set ex.amount := 50.0\n"
+     "!set ex.proposedServices := 'Extra check-up'\n!insert (sarah, ex) into PreparedBy\n"
+     "!course.addEstimate(ex)"),
     ("hasCurrentEstimate", "pre", "no_estimate",
      "!create dx : InsuranceDecision\n!insert (dx, pol) into MadeUnder\n!course.recordInsuranceDecision(dx)"),
     ("noDecisionYet", "pre", "no_agreement",
@@ -308,6 +312,11 @@ GOOD = [
      "!openter sys allocatePractitioner('C-0001', 'PR-01', 'RC-01', StaffRole::RECEPTIONIST)\n"
      "!insert (course, sarah) into ContactPractitioner\n"
      "!create res : Result\n!set res.ok := false\n!set res.error := 'SAVE_UNCONFIRMED'\n!opexit res\n"),
+    ("allocatePractitioner (conflict: another session allocated first)", "no_contact",
+     "!create sys : LHMPracticeManagementSystem\n"
+     "!openter sys allocatePractitioner('C-0001', 'PR-01', 'RC-01', StaffRole::RECEPTIONIST)\n"
+     "!insert (course, james) into ContactPractitioner\n"
+     "!create res : Result\n!set res.ok := false\n!set res.error := 'CONFLICT'\n!opexit res\n"),
     ("recordInitialEstimate (revision added)", "no_decision",
      "!create sys : LHMPracticeManagementSystem\n"
      "!openter sys recordInitialEstimate('C-0001', 'Consultation only', 900.0, 'PR-01', StaffRole::PRACTITIONER)\n"
@@ -336,6 +345,10 @@ def violated(out, name, kind):
 
 
 def main():
+    if not os.access(RUNNER, os.X_OK):
+        print(f"OCL runner not found: {RUNNER}\nSet OCL_RUNNER to a script that runs "
+              "tools/OclCheck.java with the USE libraries (see ocl/README.md).")
+        sys.exit(2)
     os.makedirs(OUT, exist_ok=True)
     rows, ok_all = [], True
     full = run(stage("full"))

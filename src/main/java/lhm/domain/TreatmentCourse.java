@@ -124,6 +124,7 @@ public final class TreatmentCourse {
    * <pre>
    * context TreatmentCourse::addEstimate(e : CostEstimate)
    *   pre reviewRecorded: self.review-&gt;notEmpty()
+   *   pre noAgreementYet: self.estimates-&gt;forAll(x | x.agreement-&gt;isEmpty())
    *   pre preparedByContact: e.preparedBy = self.contactPractitioner
    *   pre newEstimate: not self.estimates-&gt;includes(e)
    *   post estimateAdded: self.estimates = self.estimates@pre-&gt;including(e)
@@ -131,11 +132,17 @@ public final class TreatmentCourse {
    *   post olderKept: self.estimates@pre-&gt;forAll(old | self.estimates-&gt;includes(old))
    * </pre>
    *
+   * <p>Initiation ends with the agreement, so no estimate can be added after one: the agreed
+   * estimate must stay current (inv E_agreementOnlyOnCurrent). Every precondition is checked
+   * before the course changes, so a refused call leaves the course as it was.
+   *
    * @param estimate the new estimate version
    */
   public void addEstimate(CostEstimate estimate) {
     Objects.requireNonNull(estimate, "estimate");
     Contract.require(review != null, "TreatmentCourse::addEstimate pre reviewRecorded");
+    Contract.require(estimates.stream().allMatch(e -> e.agreement().isEmpty()),
+        "TreatmentCourse::addEstimate pre noAgreementYet");
     Contract.require(estimate.preparedBy().equals(contactPractitioner),
         "TreatmentCourse::addEstimate pre preparedByContact");
     Contract.require(estimate(estimate.id()).isEmpty(),

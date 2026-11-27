@@ -13,7 +13,8 @@ import lhm.domain.Money;
  * @param estimateId the agreed estimate version
  * @param funding self-pay or insured
  * @param amount the agreed amount
- * @param surcharge the insurer's surcharge, or null
+ * @param surcharge the surcharge of the insurer's approval for an insured agreement; null for a
+ *     self-pay agreement or when the approval has none
  * @param confirmedAt when the agreement was recorded
  * @param revision the saved revision of the course
  */

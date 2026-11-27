@@ -173,7 +173,7 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
   @Override
   public Result<InitiationView> allocatePractitioner(CourseId courseId,
       PractitionerId practitionerId, CallerContext caller) {
-    Result<InitiationView> result = change(courseId, caller,
+    Result<TreatmentCourse> result = change(courseId, caller,
         InitiationAction.ALLOCATE_PRACTITIONER, "allocatePractitioner",
         "failureChangesNothing", course -> {
           Optional<Practitioner> practitioner = store.loadPractitioner(practitionerId);
@@ -183,15 +183,16 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
           }
           course.allocateContact(practitioner.get());
           return Result.success(course);
-        }).map(InitiationView::of);
-    if (result.isSuccess()) {
-      TreatmentCourse saved = reload(courseId);
-      Contract.ensure(saved.contactPractitioner().map(p -> p.id().equals(practitionerId))
-          .orElse(false), SYSTEM + "allocatePractitioner post allocatedOnSuccess");
-      Contract.ensure(caller.role() == StaffRole.RECEPTIONIST,
-          SYSTEM + "allocatePractitioner post onlyReceptionistSucceeds");
+        });
+    if (result.isFailure()) {
+      return Result.failure(result.error(), result.detail());
     }
-    return result;
+    TreatmentCourse saved = reload(courseId);
+    Contract.ensure(saved.contactPractitioner().map(p -> p.id().equals(practitionerId))
+        .orElse(false), SYSTEM + "allocatePractitioner post allocatedOnSuccess");
+    Contract.ensure(caller.role() == StaffRole.RECEPTIONIST,
+        SYSTEM + "allocatePractitioner post onlyReceptionistSucceeds");
+    return Result.success(InitiationView.of(saved));
   }
 
   // ------------------------------------------------------------------ history (A1 6-10)
@@ -349,9 +350,11 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
         || current.decision().map(d -> d.status() == DecisionStatus.APPROVED).orElse(false),
         SYSTEM + "recordEstimateAgreement post insuredOnlyIfApproved");
     EstimateAgreement agreement = current.agreement().orElseThrow();
+    // A surcharge belongs to the insurer's approval, so it applies only to an insured agreement.
+    Money surcharge = funding == FundingSource.INSURED
+        ? current.decision().flatMap(InsuranceDecision::surcharge).orElse(null) : null;
     return Result.success(new InitiationConfirmation(courseId, current.id(), funding,
-        current.amount(), current.decision().flatMap(InsuranceDecision::surcharge).orElse(null),
-        agreement.recordedAt(), saved.revision()));
+        current.amount(), surcharge, agreement.recordedAt(), saved.revision()));
   }
 
   // ------------------------------------------------------------------ shared steps
