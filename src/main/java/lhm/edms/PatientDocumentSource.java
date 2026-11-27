@@ -1,0 +1,21 @@
+package lhm.edms;
+
+import java.util.List;
+import lhm.common.Result;
+import lhm.domain.PatientDocument;
+import lhm.domain.PatientId;
+
+/**
+ * Provided interface of the EDMS Access component (A1 PatientDocumentSource). It returns the
+ * patient's documents or a genuine error; an empty list means "no documents", never "failed".
+ */
+public interface PatientDocumentSource {
+
+  /**
+   * Fetches a patient's documents.
+   *
+   * @param patientId the patient
+   * @return the documents, or a RETRIEVAL_FAILED failure
+   */
+  Result<List<PatientDocument>> fetchDocuments(PatientId patientId);
+}

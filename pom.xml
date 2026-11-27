@@ -12,7 +12,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>uk.ac.uwl.lhm</groupId>
+  <groupId>lhm</groupId>
   <artifactId>lhm-uc01</artifactId>
   <version>1.0.0</version>
   <packaging>jar</packaging>
@@ -69,7 +69,7 @@
         <configuration>
           <archive>
             <manifest>
-              <mainClass>uk.ac.uwl.lhm.app.Main</mainClass>
+              <mainClass>lhm.app.Main</mainClass>
             </manifest>
           </archive>
         </configuration>
@@ -79,7 +79,7 @@
         <artifactId>exec-maven-plugin</artifactId>
         <version>${exec.plugin.version}</version>
         <configuration>
-          <mainClass>uk.ac.uwl.lhm.app.Main</mainClass>
+          <mainClass>lhm.app.Main</mainClass>
         </configuration>
       </plugin>
     </plugins>

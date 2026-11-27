@@ -16,7 +16,7 @@ import sys
 
 CLASSES = "target/classes"
 OUT = "docs/reverse"
-ROOT = "uk.ac.uwl.lhm"
+ROOT = "lhm"
 
 # The A1 class diagram (A1 Figure 2): class -> (attributes, operations)
 A1 = {

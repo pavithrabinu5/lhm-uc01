@@ -5,4 +5,4 @@ cd "$(dirname "$0")/.."
 rm -rf target/classes && mkdir -p target/classes
 javac --release 17 -encoding UTF-8 -Xlint:all -Werror -d target/classes \
   $(find src/main/java -name '*.java')
-java -cp target/classes uk.ac.uwl.lhm.app.Main
+java -cp target/classes lhm.app.Main

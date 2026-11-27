@@ -25,7 +25,7 @@ java -cp "target/tools:$JACOCO_CP" CoverageReport target/jacoco.exec target/clas
 
 echo "3. Documentation (javadoc with all doclint checks)"
 javadoc -Xdoclint:all -quiet -d target/apidocs -sourcepath src/main/java \
-  -subpackages uk.ac.uwl.lhm > "$Q/javadoc.txt" 2>&1
+  -subpackages lhm > "$Q/javadoc.txt" 2>&1
 echo "   javadoc warnings and errors: $(grep -cE 'warning|error' "$Q/javadoc.txt")"
 
 echo "4. Cyclomatic complexity per method"
