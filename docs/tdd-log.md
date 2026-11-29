@@ -26,3 +26,4 @@
 | green | review fixes: allocation returns the saved view; addEstimate pre noAgreementYet keeps a refused course valid; surcharge confirmed only for insured agreements; OCL failure posts exclude CONFLICT; quality script fails on any failed stage; OCL runner documented | 254 | 254 | 0 |
 | refactor | documentation and tooling only: @param tags on record constructors (javadoc clean on JDK 17 and 21), OCL comment states that system contracts cover only calls meeting their preconditions, quality script checks that each Checkstyle run completed | 254 | 254 | 0 |
 | red | test: an undated or untitled EDMS record must give a failure result, not a crash | 255 | 254 | 1 |
+| green | an incomplete EDMS record (no date or title) is a retrieval failure; README describes Amira's two EDMS documents correctly | 255 | 255 | 0 |

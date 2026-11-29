@@ -42,6 +42,14 @@ public final class EDMSDocumentSource implements PatientDocumentSource {
         return Result.failure(ErrorCode.RETRIEVAL_FAILED,
             "EDMS returned document " + record.documentId() + " for another patient");
       }
+      if (record.date() == null) {
+        return Result.failure(ErrorCode.RETRIEVAL_FAILED,
+            "EDMS document " + record.documentId() + " has no date");
+      }
+      if (record.title() == null || record.title().isBlank()) {
+        return Result.failure(ErrorCode.RETRIEVAL_FAILED,
+            "EDMS document " + record.documentId() + " has no title");
+      }
       TreatmentCategory category = categoryOf(record.categoryCode());
       if (category == null) {
         return Result.failure(ErrorCode.RETRIEVAL_FAILED, "EDMS document " + record.documentId()

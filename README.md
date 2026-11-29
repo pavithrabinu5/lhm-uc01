@@ -50,8 +50,8 @@ Each script compiles with `-Xlint:all -Werror`, so a compiler warning fails the 
 ## Test data
 
 `app/SeedData.java` (all invented): practitioners Dr Sarah Patel (PR-01), Dr James Lee (PR-02)
-and Dr Priya Nair (PR-03); Amira Hassan (new, insured with Thames Health Insurance, two EDMS
-referral documents); Daniel Okoye (new, no history anywhere); Grace Smith (an existing patient,
+and Dr Priya Nair (PR-03); Amira Hassan (new, insured with Thames Health Insurance; two EDMS
+documents: a referral letter and a vaccination record); Daniel Okoye (new, no history anywhere); Grace Smith (an existing patient,
 used to show duplicate detection). The clock is fixed, so identifiers and output are repeatable.
 
 ## OCL
