@@ -5,10 +5,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import lhm.clinicaldata.ConcurrentUpdateException;
 import lhm.clinicaldata.HistoryStore;
 import lhm.clinicaldata.InitiationStore;
 import lhm.clinicaldata.InitiationSummary;
+import lhm.clinicaldata.PatientSummary;
 import lhm.clinicaldata.StoreUnavailableException;
 import lhm.common.Contract;
 import lhm.common.ContractViolation;
@@ -114,7 +116,11 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
     if (details.dateOfBirth().isAfter(LocalDate.now(clock))) {
       return Result.failure(ErrorCode.INVALID_INPUT, "date of birth is in the future");
     }
-    if (!store.findPossiblePatients(details).isEmpty()) {
+    Result<List<PatientSummary>> matches = read(() -> store.findPossiblePatients(details));
+    if (matches.isFailure()) {
+      return Result.failure(matches.error(), matches.detail());
+    }
+    if (!matches.value().isEmpty()) {
       return Result.failure(ErrorCode.POSSIBLE_DUPLICATE,
           "possible existing patient: an identity check is needed before continuing");
     }
@@ -148,7 +154,7 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
   public Result<List<InitiationSummary>> listRequestsForAllocation(CallerContext caller) {
     Optional<Result<List<InitiationSummary>>> denied =
         checkPermission(caller, InitiationAction.LIST_REQUESTS, null);
-    return denied.orElseGet(() -> Result.success(store.listUnallocatedRequests()));
+    return denied.orElseGet(() -> read(store::listUnallocatedRequests));
   }
 
   @Override
@@ -158,7 +164,11 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
     if (denied.isPresent()) {
       return denied.get();
     }
-    return store.loadCourse(courseId).map(c -> Result.success(InitiationView.of(c)))
+    Result<Optional<TreatmentCourse>> loaded = read(() -> store.loadCourse(courseId));
+    if (loaded.isFailure()) {
+      return Result.failure(loaded.error(), loaded.detail());
+    }
+    return loaded.value().map(c -> Result.success(InitiationView.of(c)))
         .orElseGet(() -> notFound("course " + courseId));
   }
 
@@ -166,7 +176,7 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
   public Result<List<PractitionerSummary>> listPractitioners(CallerContext caller) {
     Optional<Result<List<PractitionerSummary>>> denied =
         checkPermission(caller, InitiationAction.LIST_PRACTITIONERS, null);
-    return denied.orElseGet(() -> Result.success(store.listPractitioners().stream()
+    return denied.orElseGet(() -> read(() -> store.listPractitioners().stream()
         .map(p -> new PractitionerSummary(p.id(), p.displayName())).toList()));
   }
 
@@ -204,7 +214,11 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
     if (denied.isPresent()) {
       return denied.get();
     }
-    Optional<TreatmentCourse> course = store.loadCourse(courseId);
+    Result<Optional<TreatmentCourse>> loaded = read(() -> store.loadCourse(courseId));
+    if (loaded.isFailure()) {
+      return Result.failure(loaded.error(), loaded.detail());
+    }
+    Optional<TreatmentCourse> course = loaded.value();
     if (course.isEmpty()) {
       return Result.failure(ErrorCode.NOT_FOUND, SYSTEM + "printPatientHistory pre courseExists");
     }
@@ -380,7 +394,11 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
     if (denied.isPresent()) {
       return denied.get();
     }
-    Optional<TreatmentCourse> loaded = store.loadCourse(courseId);
+    Result<Optional<TreatmentCourse>> found = read(() -> store.loadCourse(courseId));
+    if (found.isFailure()) {
+      return Result.failure(found.error(), found.detail());
+    }
+    Optional<TreatmentCourse> loaded = found.value();
     if (loaded.isEmpty()) {
       return Result.failure(ErrorCode.NOT_FOUND, SYSTEM + operation + " pre courseExists");
     }
@@ -391,6 +409,9 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
       outcome = change.apply(course);
     } catch (ContractViolation v) {
       outcome = Result.failure(v);
+    } catch (StoreUnavailableException e) {
+      // a lookup inside the change failed before anything was saved (A1 5.1)
+      return Result.failure(ErrorCode.RETRIEVAL_FAILED, e.getMessage());
     }
     if (outcome.isSuccess()) {
       try {
@@ -419,6 +440,21 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
       return Optional.empty();
     } catch (AccessDeniedException e) {
       return Optional.of(Result.failure(ErrorCode.NOT_AUTHORISED, e.getMessage()));
+    } catch (StoreUnavailableException e) {
+      // the contact-practitioner check reads the course from the store
+      return Optional.of(Result.failure(ErrorCode.RETRIEVAL_FAILED, e.getMessage()));
+    }
+  }
+
+  /**
+   * Runs one store read. A store that cannot be reached gives a RETRIEVAL_FAILED result rather
+   * than an exception, so a failed lookup ends the attempt with a failure (A1 5.1 and 3.1).
+   */
+  private static <T> Result<T> read(Supplier<T> lookup) {
+    try {
+      return Result.success(lookup.get());
+    } catch (StoreUnavailableException e) {
+      return Result.failure(ErrorCode.RETRIEVAL_FAILED, e.getMessage());
     }
   }
 

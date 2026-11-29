@@ -112,7 +112,7 @@ class HistoryReportingTest {
 
   @Test
   @DisplayName("Undated document: printed as a gap and named in the limitations (A1 8, 8.1)")
-  void undatedDocumentIsAGap() {
+  void undatedDocumentPrintedAsGap() {
     seedEntries();
     PatientDocument undated = new PatientDocument("DOC-90", AMIRA, null,
         TreatmentCategory.CLINICAL_REPORT, "Referral letter");

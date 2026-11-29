@@ -3,6 +3,7 @@ package lhm.history;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import lhm.clinicaldata.HistoryStore;
 import lhm.clinicaldata.StoreUnavailableException;
 import lhm.common.Contract;
@@ -23,8 +24,9 @@ import lhm.print.PrintSubmission;
  * report and then saves it.
  *
  * <p>The snapshot is printed before it is saved, so a failed print leaves nothing behind (OCL
- * {@code printPatientHistory post failureSavesNoSnapshot}). A1 described the step as "assemble,
- * save and print" without fixing the order; this order is recorded in the design-to-code log.
+ * {@code printPatientHistory post failureSavesNoSnapshot}). This deliberately reverses A1, which
+ * saves the snapshot first and then prints it (A1 2.4 and 3.2); the change is deviation D1 in
+ * the design-to-code log.
  */
 public final class HistoryService implements HistoryOperations {
 
@@ -59,13 +61,19 @@ public final class HistoryService implements HistoryOperations {
   @Override
   public Result<HistorySnapshot> printPatientHistory(PatientId patientId) {
     Objects.requireNonNull(patientId, "patientId");
-    List<HistoryEntry> entries = store.loadEntries(patientId);
+    List<HistoryEntry> entries;
+    try {
+      entries = store.loadEntries(patientId);
+    } catch (StoreUnavailableException e) {
+      // a history that cannot be read is a failure, never "no history" (A1 3.1)
+      return Result.failure(ErrorCode.RETRIEVAL_FAILED, e.getMessage());
+    }
     Result<List<PatientDocument>> fetched = documents.fetchDocuments(patientId);
     if (fetched.isFailure()) {
       return Result.failure(fetched.error(), fetched.detail());
     }
     String limitations = entries.isEmpty() && fetched.value().isEmpty()
-        ? NO_HISTORY_STATEMENT : "";
+        ? NO_HISTORY_STATEMENT : undatedStatement(fetched.value());
     HistorySnapshot snapshot = new HistorySnapshot(new SnapshotId(ids.next("S")),
         clock.instant(), patientId, limitations, entries, fetched.value());
 
@@ -83,5 +91,19 @@ public final class HistoryService implements HistoryOperations {
           + e.getMessage());
     }
     return Result.success(snapshot);
+  }
+
+  /**
+   * Names every EDMS document that has no date, so the gap is stated rather than hidden
+   * (A1 step 8 and flow 8.1).
+   *
+   * @param documents the documents fetched from the EDMS
+   * @return one sentence per undated document, or an empty string if all are dated
+   */
+  static String undatedStatement(List<PatientDocument> documents) {
+    return documents.stream().filter(d -> d.date() == null)
+        .map(d -> "EDMS document " + d.documentId()
+            + " has no date; it is printed under \"date not recorded\".")
+        .collect(Collectors.joining(" "));
   }
 }

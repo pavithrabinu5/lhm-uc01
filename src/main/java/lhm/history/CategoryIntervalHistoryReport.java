@@ -29,6 +29,9 @@ public final class CategoryIntervalHistoryReport extends PatientHistoryReport {
     super(printer);
   }
 
+  /** What is printed in place of a missing document date. */
+  static final String UNDATED = "date not recorded";
+
   /** One printable line with the date and category it is sorted by. */
   private record Line(LocalDate date, TreatmentCategory category, String text) {
   }
@@ -39,13 +42,17 @@ public final class CategoryIntervalHistoryReport extends PatientHistoryReport {
     snapshot.entries().forEach(e -> lines.add(new Line(e.date(), e.category(),
         e.date() + "  " + e.description())));
     snapshot.documents().forEach(d -> lines.add(new Line(d.date(), d.category(),
-        d.date() + "  [EDMS " + d.documentId() + "] " + d.title())));
-    lines.sort(Comparator.comparing(Line::date));
+        (d.date() == null ? UNDATED : d.date()) + "  [EDMS " + d.documentId() + "] "
+            + d.title())));
+    // an undated document is kept, as a gap after the dated years (A1 8.1)
+    lines.sort(Comparator.comparing(Line::date, Comparator.nullsLast(Comparator.naturalOrder())));
 
     Map<TreatmentCategory, Map<Integer, List<String>>> grouped = new TreeMap<>();
     for (Line line : lines) {
-      grouped.computeIfAbsent(line.category(), c -> new TreeMap<>())
-          .computeIfAbsent(line.date().getYear(), y -> new ArrayList<>()).add(line.text());
+      Integer year = line.date() == null ? null : line.date().getYear();
+      grouped.computeIfAbsent(line.category(),
+              c -> new TreeMap<>(Comparator.nullsLast(Comparator.naturalOrder())))
+          .computeIfAbsent(year, y -> new ArrayList<>()).add(line.text());
     }
 
     List<PrintableHistoryDocument.Section> sections = new ArrayList<>();
@@ -54,7 +61,8 @@ public final class CategoryIntervalHistoryReport extends PatientHistoryReport {
           List.of(snapshot.limitations())));
     }
     grouped.forEach((category, byYear) -> byYear.forEach((year, text) -> sections.add(
-        new PrintableHistoryDocument.Section(category.label() + ": " + year, text))));
+        new PrintableHistoryDocument.Section(category.label() + ": "
+            + (year == null ? UNDATED : year), text))));
     return new PrintableHistoryDocument("LHM patient history by treatment category and year",
         snapshot.patientId(), snapshot.id(), sections,
         "Printed " + snapshot.assembledAt() + ". Confirm receipt when recording the review.");

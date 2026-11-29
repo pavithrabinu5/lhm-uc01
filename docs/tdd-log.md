@@ -28,3 +28,4 @@
 | red | test: an undated or untitled EDMS record must give a failure result, not a crash | 255 | 254 | 1 |
 | green | an incomplete EDMS record (no date or title) is a retrieval failure; README describes Amira's two EDMS documents correctly | 255 | 255 | 0 |
 | red | tests: an undated EDMS document is printed as a gap with a limitation (A1 8, 8.1); a failed store read is a RETRIEVAL_FAILED result, including the contact check (A1 5.1, 3.1) | 259 | 254 | 5 |
+| green | an undated EDMS document is printed under 'date not recorded' and named in the snapshot limitations (A1 8, 8.1); failed store reads, including the contact check, give RETRIEVAL_FAILED (A1 5.1, 3.1); HistoryService Javadoc states print-before-save reverses A1 2.4/3.2 (D1); quality.sh all stages pass, 86/86 OCL checks | 259 | 259 | 0 |

@@ -1,8 +1,9 @@
 package lhm.clinicaldata;
 
 /**
- * Thrown when a store cannot confirm whether a write happened, for example after a lost
- * connection. Callers must treat the outcome as unknown, not as "nothing was written".
+ * Thrown when a store cannot be reached, for example after a lost connection. After a write,
+ * callers must treat the outcome as unknown, not as "nothing was written"; after a read, the
+ * lookup has failed and must be reported as a failure, not as an empty or missing result.
  */
 public class StoreUnavailableException extends RuntimeException {
 

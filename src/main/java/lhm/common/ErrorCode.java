@@ -15,7 +15,10 @@ public enum ErrorCode {
   NOT_FOUND,
   /** An OCL precondition or invariant was broken; the detail names the constraint. */
   RULE_VIOLATED,
-  /** The EDMS could not be read; this is a failure, never "no history" (A1 7.1). */
+  /**
+   * The EDMS or an LHM store could not be read; this is a failure, never "no history" or "not
+   * found" (A1 5.1, 7.1 and 3.1).
+   */
   RETRIEVAL_FAILED,
   /** The printout could not be submitted, or its outcome is unknown (A1 8.2). */
   PRINT_FAILED,
