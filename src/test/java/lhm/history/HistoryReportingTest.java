@@ -111,6 +111,51 @@ class HistoryReportingTest {
   }
 
   @Test
+  @DisplayName("Undated document: printed as a gap and named in the limitations (A1 8, 8.1)")
+  void undatedDocumentIsAGap() {
+    seedEntries();
+    PatientDocument undated = new PatientDocument("DOC-90", AMIRA, null,
+        TreatmentCategory.CLINICAL_REPORT, "Referral letter");
+    Result<HistorySnapshot> result =
+        service(documents(undated), store).printPatientHistory(AMIRA);
+    assertTrue(result.isSuccess());
+    assertEquals("EDMS document DOC-90 has no date; it is printed under \"date not recorded\".",
+        result.value().limitations());
+    List<PrintableHistoryDocument.Section> sections = printer.printed.get(0).sections();
+    assertEquals("Limitations", sections.get(0).heading());
+    PrintableHistoryDocument.Section gap = sections.stream()
+        .filter(s -> s.heading().equals("Clinical reports and documents: date not recorded"))
+        .findFirst()
+        .orElseThrow();
+    assertEquals(List.of("date not recorded  [EDMS DOC-90] Referral letter"), gap.lines());
+  }
+
+  @Test
+  @DisplayName("LHM history cannot be read: a failure, nothing printed or saved (A1 5.1, 3.1)")
+  void internalHistoryUnreadable() {
+    HistoryStore failing = new HistoryStore() {
+      @Override
+      public List<HistoryEntry> loadEntries(PatientId patientId) {
+        throw new StoreUnavailableException("history store unreachable");
+      }
+
+      @Override
+      public void saveSnapshot(HistorySnapshot snapshot) {
+        throw new AssertionError("nothing may be saved");
+      }
+
+      @Override
+      public java.util.Optional<HistorySnapshot> loadSnapshot(SnapshotId snapshotId) {
+        return java.util.Optional.empty();
+      }
+    };
+    Result<HistorySnapshot> result = service(documents(), failing).printPatientHistory(AMIRA);
+    assertEquals(ErrorCode.RETRIEVAL_FAILED, result.error());
+    assertEquals("history store unreachable", result.detail());
+    assertTrue(printer.printed.isEmpty());
+  }
+
+  @Test
   @DisplayName("EDMS failure: reported as a failure, nothing printed or saved (A1 7.1)")
   void retrievalFailure() {
     seedEntries();

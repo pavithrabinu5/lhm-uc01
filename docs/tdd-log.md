@@ -27,3 +27,4 @@
 | refactor | documentation and tooling only: @param tags on record constructors (javadoc clean on JDK 17 and 21), OCL comment states that system contracts cover only calls meeting their preconditions, quality script checks that each Checkstyle run completed | 254 | 254 | 0 |
 | red | test: an undated or untitled EDMS record must give a failure result, not a crash | 255 | 254 | 1 |
 | green | an incomplete EDMS record (no date or title) is a retrieval failure; README describes Amira's two EDMS documents correctly | 255 | 255 | 0 |
+| red | tests: an undated EDMS document is printed as a gap with a limitation (A1 8, 8.1); a failed store read is a RETRIEVAL_FAILED result, including the contact check (A1 5.1, 3.1) | 259 | 254 | 5 |

@@ -128,6 +128,91 @@ class RobustnessTest {
     }
   }
 
+  /** Every read throws while active, as a store that cannot be reached would. */
+  static class UnreadableStore extends StoreDecorator {
+    UnreadableStore(InitiationStore real) {
+      super(real);
+    }
+
+    private void check() {
+      if (active) {
+        throw new StoreUnavailableException("store unreachable");
+      }
+    }
+
+    @Override
+    public List<PatientSummary> findPossiblePatients(PatientDetails details) {
+      check();
+      return real.findPossiblePatients(details);
+    }
+
+    @Override
+    public List<InitiationSummary> listUnallocatedRequests() {
+      check();
+      return real.listUnallocatedRequests();
+    }
+
+    @Override
+    public Optional<TreatmentCourse> loadCourse(CourseId courseId) {
+      check();
+      return real.loadCourse(courseId);
+    }
+
+    @Override
+    public List<Practitioner> listPractitioners() {
+      check();
+      return real.listPractitioners();
+    }
+
+    @Override
+    public Optional<Practitioner> loadPractitioner(PractitionerId id) {
+      check();
+      return real.loadPractitioner(id);
+    }
+  }
+
+  @Test
+  @DisplayName("A failed read is a RETRIEVAL_FAILED result, never an exception (A1 5.1, 3.1)")
+  void failedReadsAreFailureResults() {
+    UnreadableStore[] store = new UnreadableStore[1];
+    World w = new World(real -> store[0] = new UnreadableStore(real));
+    CourseId course = w.amiraRequests();
+    // Sarah is contact here; her permission check itself reads the store
+    CourseId sarahs = w.allocated(SeedData.DANIEL);
+    store[0].active = true;
+    List<Result<?>> results = List.of(
+        w.ops.requestInitialTreatment(SeedData.DANIEL, RequestChannel.ONLINE, ONLINE),
+        w.ops.listRequestsForAllocation(RECEPTION),
+        w.ops.getInitiationDetails(course, RECEPTION),
+        w.ops.listPractitioners(RECEPTION),
+        w.ops.allocatePractitioner(course, new PractitionerId("PR-01"), RECEPTION),
+        w.ops.printPatientHistory(sarahs, SARAH));
+    for (Result<?> result : results) {
+      assertEquals(ErrorCode.RETRIEVAL_FAILED, result.error());
+      assertEquals("store unreachable", result.detail());
+    }
+    store[0].active = false;
+    assertNull(w.view(course).contactPractitioner());
+  }
+
+  @Test
+  @DisplayName("A lookup that fails inside a change is RETRIEVAL_FAILED; nothing is saved")
+  void failedLookupInsideChange() {
+    UnreadableStore[] store = new UnreadableStore[1];
+    World w = new World(real -> store[0] = new UnreadableStore(real) {
+      @Override
+      public Optional<TreatmentCourse> loadCourse(CourseId courseId) {
+        return real.loadCourse(courseId);
+      }
+    });
+    CourseId course = w.amiraRequests();
+    store[0].active = true;
+    Result<InitiationView> result =
+        w.ops.allocatePractitioner(course, new PractitionerId("PR-01"), RECEPTION);
+    assertEquals(ErrorCode.RETRIEVAL_FAILED, result.error());
+    assertNull(w.view(course).contactPractitioner());
+  }
+
   @Test
   @DisplayName("Another session saved first: CONFLICT, and this session's change is not written")
   void concurrentChangeRefused() {

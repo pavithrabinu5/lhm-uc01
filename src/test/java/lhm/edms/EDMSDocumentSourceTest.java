@@ -1,6 +1,7 @@
 package lhm.edms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
@@ -69,14 +70,15 @@ class EDMSDocumentSourceTest {
   }
 
   @Test
-  @DisplayName("An undated or untitled document is a failure result, not a crash (risk R01)")
-  void incompleteRecordRefused() {
+  @DisplayName("An undated document is kept as a gap (A1 8.1); an untitled one is a failure")
+  void incompleteRecords() {
     SimulatedEdms edms = new SimulatedEdms();
     edms.addRecord(new EdmsRecord("DOC-90", "P-1001", null, "CLINICAL_REPORT", "Undated letter"));
     Result<List<PatientDocument>> undated =
         new EDMSDocumentSource(edms).fetchDocuments(AMIRA);
-    assertEquals(ErrorCode.RETRIEVAL_FAILED, undated.error());
-    assertEquals("EDMS document DOC-90 has no date", undated.detail());
+    assertTrue(undated.isSuccess());
+    assertEquals("DOC-90", undated.value().get(0).documentId());
+    assertNull(undated.value().get(0).date());
     SimulatedEdms edms2 = new SimulatedEdms();
     edms2.addRecord(new EdmsRecord("DOC-91", "P-1001", LocalDate.of(2022, 6, 1),
         "CLINICAL_REPORT", " "));
