@@ -69,6 +69,22 @@ class EDMSDocumentSourceTest {
   }
 
   @Test
+  @DisplayName("An undated or untitled document is a failure result, not a crash (risk R01)")
+  void incompleteRecordRefused() {
+    SimulatedEdms edms = new SimulatedEdms();
+    edms.addRecord(new EdmsRecord("DOC-90", "P-1001", null, "CLINICAL_REPORT", "Undated letter"));
+    Result<List<PatientDocument>> undated =
+        new EDMSDocumentSource(edms).fetchDocuments(AMIRA);
+    assertEquals(ErrorCode.RETRIEVAL_FAILED, undated.error());
+    assertEquals("EDMS document DOC-90 has no date", undated.detail());
+    SimulatedEdms edms2 = new SimulatedEdms();
+    edms2.addRecord(new EdmsRecord("DOC-91", "P-1001", LocalDate.of(2022, 6, 1),
+        "CLINICAL_REPORT", " "));
+    assertEquals("EDMS document DOC-91 has no title",
+        new EDMSDocumentSource(edms2).fetchDocuments(AMIRA).detail());
+  }
+
+  @Test
   @DisplayName("A document the adapter cannot read is a failure, not silently dropped")
   void unreadableRefused() {
     SimulatedEdms edms = new SimulatedEdms();
