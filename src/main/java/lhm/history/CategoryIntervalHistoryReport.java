@@ -32,6 +32,10 @@ public final class CategoryIntervalHistoryReport extends PatientHistoryReport {
   /** What is printed in place of a missing document date. */
   static final String UNDATED = "date not recorded";
 
+  /** Years in order, with the undated group (no year) last. */
+  private static final Comparator<Integer> YEARS_THEN_UNDATED =
+      Comparator.nullsLast(Comparator.naturalOrder());
+
   /** One printable line with the date and category it is sorted by. */
   private record Line(LocalDate date, TreatmentCategory category, String text) {
   }
@@ -50,8 +54,7 @@ public final class CategoryIntervalHistoryReport extends PatientHistoryReport {
     Map<TreatmentCategory, Map<Integer, List<String>>> grouped = new TreeMap<>();
     for (Line line : lines) {
       Integer year = line.date() == null ? null : line.date().getYear();
-      grouped.computeIfAbsent(line.category(),
-              c -> new TreeMap<>(Comparator.nullsLast(Comparator.naturalOrder())))
+      grouped.computeIfAbsent(line.category(), c -> new TreeMap<>(YEARS_THEN_UNDATED))
           .computeIfAbsent(year, y -> new ArrayList<>()).add(line.text());
     }
 

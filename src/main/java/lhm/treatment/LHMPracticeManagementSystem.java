@@ -394,15 +394,11 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
     if (denied.isPresent()) {
       return denied.get();
     }
-    Result<Optional<TreatmentCourse>> found = read(() -> store.loadCourse(courseId));
-    if (found.isFailure()) {
-      return Result.failure(found.error(), found.detail());
+    Result<TreatmentCourse> loaded = loadExisting(courseId, operation);
+    if (loaded.isFailure()) {
+      return Result.failure(loaded.error(), loaded.detail());
     }
-    Optional<TreatmentCourse> loaded = found.value();
-    if (loaded.isEmpty()) {
-      return Result.failure(ErrorCode.NOT_FOUND, SYSTEM + operation + " pre courseExists");
-    }
-    TreatmentCourse course = loaded.get();
+    TreatmentCourse course = loaded.value();
     int loadedRevision = course.revision();
     Result<T> outcome;
     try {
@@ -414,16 +410,9 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
       return Result.failure(ErrorCode.RETRIEVAL_FAILED, e.getMessage());
     }
     if (outcome.isSuccess()) {
-      try {
-        store.saveCourse(course, loadedRevision);
+      outcome = save(course, loadedRevision, outcome);
+      if (outcome.isSuccess() || outcome.error() == ErrorCode.SAVE_UNCONFIRMED) {
         return outcome;
-      } catch (ConcurrentUpdateException e) {
-        outcome = Result.failure(ErrorCode.CONFLICT,
-            "the course was changed by another session; reload and try again");
-      } catch (ContractViolation v) {
-        outcome = Result.failure(v);
-      } catch (StoreUnavailableException e) {
-        return Result.failure(ErrorCode.SAVE_UNCONFIRMED, e.getMessage());
       }
     }
     if (outcome.error() != ErrorCode.CONFLICT) {
@@ -431,6 +420,38 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
           SYSTEM + operation + " post " + failurePost);
     }
     return outcome;
+  }
+
+  /**
+   * Loads the course a change applies to: a failed read is RETRIEVAL_FAILED and a missing course
+   * is NOT_FOUND under the operation's {@code pre courseExists}.
+   */
+  private Result<TreatmentCourse> loadExisting(CourseId courseId, String operation) {
+    Result<Optional<TreatmentCourse>> found = read(() -> store.loadCourse(courseId));
+    if (found.isFailure()) {
+      return Result.failure(found.error(), found.detail());
+    }
+    return found.value().map(Result::success).orElseGet(() ->
+        Result.failure(ErrorCode.NOT_FOUND, SYSTEM + operation + " pre courseExists"));
+  }
+
+  /**
+   * Saves a changed course against the revision it was loaded at. Returns the outcome
+   * unchanged on success, CONFLICT if another session saved first, RULE_VIOLATED if the store's
+   * audit refuses the course, or SAVE_UNCONFIRMED if the outcome of the write is unknown.
+   */
+  private <T> Result<T> save(TreatmentCourse course, int loadedRevision, Result<T> outcome) {
+    try {
+      store.saveCourse(course, loadedRevision);
+      return outcome;
+    } catch (ConcurrentUpdateException e) {
+      return Result.failure(ErrorCode.CONFLICT,
+          "the course was changed by another session; reload and try again");
+    } catch (ContractViolation v) {
+      return Result.failure(v);
+    } catch (StoreUnavailableException e) {
+      return Result.failure(ErrorCode.SAVE_UNCONFIRMED, e.getMessage());
+    }
   }
 
   private <T> Optional<Result<T>> checkPermission(CallerContext caller, InitiationAction action,
