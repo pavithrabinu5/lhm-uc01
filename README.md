@@ -2,7 +2,7 @@
 
 CP6UA19O Applied Software Engineering, Assignment 2 (Component Software Development).
 Java 17 implementation of the use case designed in Assignment 1, with its OCL specification
-and tests. There is no GUI (the brief does not require one); a console demonstration runs the
+and tests. There is no GUI; a console demonstration runs the
 use case.
 
 ## Requirements

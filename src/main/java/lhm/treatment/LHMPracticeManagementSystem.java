@@ -304,6 +304,11 @@ public final class LHMPracticeManagementSystem implements InitiationOperations {
             return Result.failure(ErrorCode.RULE_VIOLATED,
                 "estimate " + estimateId + " is not the current version");
           }
+          if (estimate.get().agreement().isPresent()) {
+            // initiation ended with the agreement; the insurer is asked only before it (A1 12.1)
+            return Result.failure(ErrorCode.RULE_VIOLATED,
+                "estimate " + estimateId + " is already agreed");
+          }
           Optional<InsurancePolicy> policy = store.loadPolicy(policyId);
           if (policy.isEmpty()) {
             return notFound("policy " + policyId);

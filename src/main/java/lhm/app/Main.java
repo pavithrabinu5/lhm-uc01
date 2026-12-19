@@ -30,7 +30,7 @@ import lhm.treatment.InitiationReference;
 import lhm.treatment.InitiationView;
 
 /**
- * Console demonstration of UC01 (no GUI is required by the brief). It runs the main success
+ * Console demonstration of UC01 (there is no GUI). It runs the main success
  * scenario for an insured patient, following the A1 sequence diagram message by message, then
  * several alternative flows. The clock is fixed, so the output is the same on every run.
  */

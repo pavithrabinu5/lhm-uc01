@@ -8,7 +8,7 @@
 -- currentEstimate, contactPractitioner) and the A1 association labels that read
 -- as roles (preparedBy, reviewedBy, recordedBy, agreedBy, reviewedSnapshot,
 -- agreement, decision, madeUnder). Otherwise the far-end class name in lower case
--- is used, as the OCL lecture recommends when a role name is missing.
+-- is used, as OCL 2.4 (section 7.5.3) specifies when a role name is missing.
 -- ============================================================================
 model LHM_UC01
 

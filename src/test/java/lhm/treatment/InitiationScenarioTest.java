@@ -402,6 +402,22 @@ class InitiationScenarioTest {
     }
 
     @Test
+    @DisplayName("requestInsuranceApproval after the agreement: refused before the insurer is "
+        + "asked; nothing is saved")
+    void noInsurerRequestAfterAgreement() {
+      World w = new World();
+      CourseId course = w.amiraEstimated();
+      w.agree(course, FundingSource.SELF_PAY).value();
+      int revision = w.view(course).revision();
+      Result<InsuranceDecision> late = w.ops.requestInsuranceApproval(course,
+          w.view(course).currentEstimateId(), AMIRA_POLICY, SARAH);
+      assertEquals(ErrorCode.RULE_VIOLATED, late.error());
+      assertTrue(w.lhm.insurer().lastRequest().isEmpty());
+      assertEquals(revision, w.view(course).revision());
+      assertNull(w.view(course).decisionStatus());
+    }
+
+    @Test
     @DisplayName("12.3 Denied: insured agreement refused, self-pay still possible")
     void deniedThenSelfPay() {
       World w = new World();

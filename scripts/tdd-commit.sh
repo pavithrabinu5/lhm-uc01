@@ -15,6 +15,5 @@ if [ "$phase" != "red" ] && [ "$failed" != "0" ]; then echo "$out" | grep -B2 -A
 [ -f docs/tdd-log.md ] || printf '# TDD log\n\n| Phase | Change | Tests | Passed | Failed |\n|---|---|---|---|---|\n' > docs/tdd-log.md
 printf '| %s | %s | %s | %s | %s |\n' "$phase" "$msg" "$found" "$passed" "$failed" >> docs/tdd-log.md
 git add -A
-git commit -q -m "$phase: $msg" -m "Tests: $found found, $passed passed, $failed failed." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_017yWgvZQFDryhfGCj2GkbcR"
+git commit -q -m "$phase: $msg" -m "Tests: $found found, $passed passed, $failed failed."
 echo "$phase committed: $found tests, $passed passed, $failed failed"
