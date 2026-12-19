@@ -1,5 +1,20 @@
+# Build output
 target/
-lib/
-*.exec
-__pycache__/
-ocl/results/case.cmd
+
+# IDE files
+nbproject/private/
+nbbuild/
+nbdist/
+.idea/
+*.iml
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# README tells users to download this jar themselves
+lib/*.jar
+
+# Generated output
+ocl/results/
